@@ -1,0 +1,22 @@
+// Pega en Firebase Console > Firestore > Reglas
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed(){ return request.auth != null; }
+    function isAdmin(){ return signed() && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
+    match /categories/{id}  { allow read: if true; allow write: if isAdmin(); }
+    match /products/{id}    { allow read: if resource.data.active == true || isAdmin(); allow write: if isAdmin(); }
+    // El primer login crea meta/setup y queda como admin (ver js/auth.js)
+    match /meta/setup       { allow read: if signed(); allow create: if signed() && request.resource.data.adminUid == request.auth.uid && !exists(/databases/$(db)/documents/meta/setup); }
+    match /users/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || isAdmin());
+      allow create: if signed() && request.auth.uid == uid && (request.resource.data.role == 'cliente' || (request.resource.data.role == 'admin' && !exists(/databases/$(db)/documents/meta/setup)));
+      allow update: if isAdmin();
+    }
+    match /orders/{id} {
+      allow create: if signed() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'Pendiente';
+      allow read: if signed() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+  }
+}

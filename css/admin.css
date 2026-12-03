@@ -1,0 +1,15 @@
+/* Panel de administración */
+.adm .tabs{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--g2);margin-bottom:1rem}
+.adm .tabs button{background:none;border:0;padding:.7rem 1rem;color:var(--g3);font-weight:500;border-bottom:2px solid transparent}
+.adm .tabs .on{color:var(--ink);border-color:var(--ink)}
+.row-i{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.8rem 0;border-bottom:1px solid var(--g2);flex-wrap:wrap}
+.row-i small{display:block;color:var(--g3)}.row-i .g{flex:1;min-width:0}.row-i .th img{width:48px;height:60px;object-fit:cover}
+.row-i .r{display:flex;align-items:center;gap:.5rem}.row-i input[type=number]{width:70px}
+.adm input,.adm select,.adm textarea{border:1px solid var(--g2);border-radius:var(--r);padding:.5rem;font-size:.9rem;background:#fff}
+.adm .f{display:grid;gap:.7rem;max-width:640px}.adm .f label{font-size:.8rem;color:var(--g3);display:grid;gap:.2rem}
+.lnk,.x{background:none;border:0;font-size:.85rem;text-decoration:underline;color:var(--ink)}.x{text-decoration:none;color:var(--g3)}
+.pill{font-size:.72rem;padding:.2rem .6rem;border-radius:99px;background:var(--g1);border:1px solid var(--g2)}
+.s-Confirmado,.s-Completado{background:#000;color:#fff}.s-Cancelado{color:var(--g3);text-decoration:line-through}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;margin:1rem 0}@media(min-width:768px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{border:1px solid var(--g2);padding:1rem}.kpi small{color:var(--g3)}.kpi b{display:block;font-size:1.4rem}
+.adm table{width:100%;font-size:.85rem}.adm th,.adm td{padding:.4rem .3rem;border-bottom:1px solid var(--g2)}
