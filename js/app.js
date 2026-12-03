@@ -7,7 +7,7 @@ async function loadData(){
   S.cats=c.empty?DEFAULT_CATS:c.docs.map(d=>({id:d.id,...d.data()}));
   S.prods=p.docs.map(d=>({id:d.id,...d.data()}));
 }
-const card=p=>`<a class="pcard" href="#/p/${p.id}"><div class="pimg"><img loading="lazy" src="${esc(cover(p))}" alt="${esc(p.name)}">${p.oldPrice>p.price?`<span class="tag">-${Math.round(100-p.price/p.oldPrice*100)}%</span>`:''}${favHeart(p.id)}${genderTag(p)}</div><div class="pinfo"><div class="pname">${esc(p.name)}</div><b>${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</div></a>`;
+const card=p=>`<a class="pcard" href="#/p/${p.id}"${cardAttr(p)}><div class="pimg"><img loading="lazy" src="${esc(cover(p))}" alt="${esc(p.name)}">${p.oldPrice>p.price?`<span class="tag">-${Math.round(100-p.price/p.oldPrice*100)}%</span>`:''}${favHeart(p.id)}<div class="gslot">${genderTag(p)}</div></div><div class="pinfo">${cardDots(p)}<div class="pname">${esc(p.name)}</div><b>${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</div></a>`;
 const chips=cur=>`<div class="chips"><a class="${cur=='all'?'on':''}" href="#/c/all">Todo</a>${activeCats().map(c=>`<a class="${cur==c.id?'on':''}" href="#/c/${c.id}">${esc(c.name)}</a>`).join('')}</div>`;
 const shelf=(t,a)=>a.length?`<h2 class="sec">${t}</h2><div class="grid">${a.slice(0,8).map(card).join('')}</div>`:'';
 function renderChrome(){
@@ -39,14 +39,14 @@ function product(id){
   const p=S.prods.find(x=>x.id==id);if(!p){$('#view').innerHTML='<p class="empty">Producto no disponible.</p>';return}
   CUR=p;SEL.size=SEL.color='';const im=GAL.items=galItems(p),at=p.attrs||{},c0=im[0]?.c;GAL.i=0;
   $('#view').innerHTML=`<div class="wrap"><div class="gal"><div><div class="zwrap"><img class="main" id="mainImg" src="${esc(im[0]?.u||'')}" alt="">${favHeart(p.id)}${im.length>1?'<button type="button" class="gnav gprev" aria-label="Imagen anterior" onclick="galShow(GAL.i-1,true)">‹</button><button type="button" class="gnav gnext" aria-label="Imagen siguiente" onclick="galShow(GAL.i+1,true)">›</button>':''}<div class="lens"></div><div class="zres"></div></div><div class="thumbs">${im.map((x,k)=>`<img class="${k==0?'cur ':''}${c0&&x.c===c0?'grp':''}" src="${esc(x.u)}" alt="" onclick="galShow(${k},true)">`).join('')}</div></div>
-  <div>${genderTag(p)}<h1 style="font-size:1.4rem;font-weight:600;margin-top:.4rem">${esc(p.name)}</h1><p><b style="font-size:1.3rem">${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</p>
+  <div><div id="gtag">${genderTag(p)}</div><h1 style="font-size:1.4rem;font-weight:600;margin-top:.4rem">${esc(p.name)}</h1><p><b style="font-size:1.3rem">${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</p>
   ${(p.sizes||[]).length?`<p class="mb-1 mt-3">Talla</p>${p.sizes.map(s=>`<button class="opt" ${s.active===false||s.stock<=0?'disabled':''} onclick="pick('size','${esc(s.size)}',this)">${esc(s.size)}</button>`).join('')}`:''}
   ${(p.colors||[]).length?`<p class="mb-1 mt-3">Color</p>${p.colors.map(c=>`<button class="opt" data-c="${esc(c.name)}" ${c.active===false||c.stock<=0?'disabled':''} onclick="pick('color','${esc(c.name)}',this)"><span class="sw-c" style="background:${c.hex2?`linear-gradient(90deg,${esc(c.hex)} 50%,${esc(c.hex2)} 50%)`:esc(c.hex)};width:16px;height:16px;margin-right:.4rem"></span>${esc(c.name)}</button>`).join('')}`:''}
   <button class="btn-k w-100 mt-3" onclick="addFromPage('${p.id}')">Agregar a la bolsa</button>
   <p class="mt-3" style="color:var(--g3)">${esc(p.description)}</p>
   <table class="attrs">${Object.entries(at).filter(([,v])=>v).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div></div></div>`;zoomInit();galInit();
 }
-function pick(k,v,b){SEL[k]=v;b.parentNode.querySelectorAll('.opt').forEach(x=>{if(x.getAttribute('onclick').startsWith("pick('"+k))x.classList.remove('on')});b.classList.add('on');if(k=='size')colorAvail();if(k=='color')galColor(v)}
+function pick(k,v,b){SEL[k]=v;b.parentNode.querySelectorAll('.opt').forEach(x=>{if(x.getAttribute('onclick').startsWith("pick('"+k))x.classList.remove('on')});b.classList.add('on');if(k=='size')colorAvail();if(k=='color'){galColor(v);updGender()}}
 function addFromPage(id){
   const p=S.prods.find(x=>x.id==id);
   if((p.sizes||[]).length&&!SEL.size)return toast('Elige una talla');
@@ -110,8 +110,8 @@ function galSyncColor(c){
   if(!c||c===SEL.color)return;
   const all=[...document.querySelectorAll('[data-c]')],b=all.find(x=>x.dataset.c===c);if(!b)return;
   all.forEach(x=>x.classList.remove('on'));
-  if(b.disabled){SEL.color='';return}
-  b.classList.add('on');SEL.color=c;
+  if(b.disabled){SEL.color='';updGender();return}
+  b.classList.add('on');SEL.color=c;updGender();
 }
 /* Color -> imágenes: salta a la primera imagen de ese color (si ya estás viendo una de ese color, no se mueve) */
 function galColor(c){const k=GAL.items.findIndex(x=>x.c===c);if(k<0||GAL.items[GAL.i]?.c===c)return;galShow(k,false)}
@@ -156,3 +156,43 @@ function hdrTone(){
 }
 addEventListener('scroll',hdrTone,{passive:true});addEventListener('resize',hdrTone);addEventListener('hashchange',()=>setTimeout(hdrTone,150));
 addEventListener('load',()=>setTimeout(hdrTone,300));document.addEventListener('themechange',()=>setTimeout(hdrTone,100));
+
+/* ===== v6: puntos de colores en cada card + carrusel de colores al pasar el cursor ===== */
+/* Colores disponibles (activos y con stock) con su imagen y a quién van dirigidos */
+function cardColors(p){
+  const ci=p.colorImages||[];
+  return (p.colors||[]).filter(c=>c.active!==false&&c.stock>0).map(c=>({n:c.name,hex:c.hex,hex2:c.hex2||'',img:(ci.find(g=>g.color===c.name)?.images||[])[0]||'',g:colorGender(p,c.name)}));
+}
+const cardAttr=p=>{const cs=cardColors(p);return cs.length<2?'':` data-imgs="${esc(cs.map(x=>x.img||cover(p)).join(' '))}" data-gs="${esc(cs.map(x=>x.g).join(','))}"`};
+const cardDots=p=>{
+  const cs=cardColors(p);if(cs.length<2)return '';
+  return `<div class="cdots">${cs.slice(0,6).map((x,i)=>`<span class="cd" data-k="${i}" title="${esc(x.n)}" style="background:${x.hex2?`linear-gradient(90deg,${esc(x.hex)} 50%,${esc(x.hex2)} 50%)`:esc(x.hex)}"></span>`).join('')}${cs.length>6?`<span class="cmore">+${cs.length-6}</span>`:''}</div>`;
+};
+/* Muestra el color k en la card: cambia la foto, resalta el punto y ajusta la etiqueta Hombre/Mujer/Mixto de ese color */
+function cardShow(c,k){
+  const u=(c.dataset.imgs||'').split(' '),im=c.querySelector('.pimg img');if(!u[k]||!im)return;
+  im.src=u[k];im.classList.remove('cfade');void im.offsetWidth;im.classList.add('cfade');
+  c.querySelectorAll('.cd').forEach((d,i)=>d.classList.toggle('on',i===k));
+  const s=c.querySelector('.gslot'),g=(c.dataset.gs||'').split(',')[k];if(s)s.innerHTML=g?gTag(g):c._g;
+}
+function cardStart(c){
+  if(c._on||!c.dataset.imgs)return;const u=c.dataset.imgs.split(' ');if(new Set(u).size<2)return;
+  c._on=true;c._o=c.querySelector('.pimg img').src;c._g=c.querySelector('.gslot')?.innerHTML||'';
+  u.forEach(x=>{new Image().src=x});let k=-1;
+  c._t=setInterval(()=>{k=(k+1)%u.length;cardShow(c,k)},1100);
+  setTimeout(()=>{if(c._t&&k<0){k=0;cardShow(c,0)}},300);
+}
+function cardStop(c){
+  clearInterval(c._t);c._t=0;if(!c._on)return;c._on=false;
+  const im=c.querySelector('.pimg img');if(im)im.src=c._o;
+  c.querySelectorAll('.cd.on').forEach(d=>d.classList.remove('on'));
+  const s=c.querySelector('.gslot');if(s)s.innerHTML=c._g;
+}
+document.addEventListener('mouseover',e=>{
+  if(!matchMedia('(hover:hover)').matches)return;
+  const c=e.target.closest?.('.pcard');if(!c)return;cardStart(c);
+  const d=e.target.closest('.cd');if(d&&c._on){clearInterval(c._t);c._t=0;cardShow(c,+d.dataset.k)}   // sobre un punto: se queda en ese color
+});
+document.addEventListener('mouseout',e=>{const c=e.target.closest?.('.pcard');if(c&&!c.contains(e.relatedTarget))cardStop(c)});
+/* Página de producto: la etiqueta de género sigue al color elegido */
+const updGender=()=>{const t=$('#gtag');if(t&&CUR)t.innerHTML=SEL.color?gTag(colorGender(CUR,SEL.color)):genderTag(CUR)};

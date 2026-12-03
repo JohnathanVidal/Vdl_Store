@@ -110,3 +110,11 @@ h2.sec{font-weight:600;font-size:1.15rem;margin:1.8rem 0 .8rem}
 [data-bs-theme=dark] .gb.h{background:rgba(59,130,246,.25);color:#93c5fd;border-color:rgba(147,197,253,.45)}
 [data-bs-theme=dark] .gb.m{background:rgba(236,72,153,.25);color:#f9a8d4;border-color:rgba(249,168,212,.45)}
 [data-bs-theme=dark] .gb.x{background:rgba(156,163,175,.25);color:#d1d5db;border-color:rgba(209,213,219,.4)}
+
+/* v6: puntos de color + carrusel */
+.cdots{display:flex;align-items:center;gap:.35rem;margin-bottom:.45rem;min-height:16px}
+.cd{width:14px;height:14px;border-radius:50%;border:1px solid var(--g2);flex:none;transition:transform .25s,box-shadow .25s}
+.cd:hover{transform:scale(1.25)}.cd.on{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--ink);transform:scale(1.1)}
+.cmore{font-size:.7rem;color:var(--g3)}
+.pimg .gslot{position:absolute;left:.5rem;bottom:.5rem;z-index:1}.pimg .gb{position:static}
+@keyframes cfade{from{opacity:.3;transform:scale(1.05)}to{opacity:1;transform:none}}.pimg img.cfade{animation:cfade .45s ease}

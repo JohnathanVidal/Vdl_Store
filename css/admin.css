@@ -41,3 +41,5 @@
 .addall{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem;background:var(--g1);border-radius:var(--r);font-size:.85rem}.addall input[type=number]{width:80px}
 .vh{display:flex;justify-content:space-between;align-items:center}.inq{font-size:.85rem;color:var(--g3)}.inq input{width:72px}
 .vcard{border:1px solid var(--g2);border-radius:10px;padding:.7rem;margin-top:.6rem;display:grid;gap:.5rem}
+
+.gsel{border:1px solid var(--g2);border-radius:var(--r);padding:.3rem .5rem;font-size:.8rem;background:var(--paper);color:var(--ink)}

@@ -22,4 +22,8 @@ const DEFAULT_CATS=[['mujer','Mujer',1],['hombre','Hombre',1],['calzado','Calzad
 const catsOf=p=>p.categories?.length?p.categories:(p.category?[p.category]:[]);
 const catName=id=>(S.cats.find(c=>c.id==id)||{}).name||id;
 /* Etiqueta de género: hombre = azul, mujer = rosado, ambas = mixto (gris), ninguna = nada */
-const genderTag=p=>{const c=catsOf(p),h=c.includes('hombre'),m=c.includes('mujer');return h&&m?'<span class="gb x">Mixto</span>':h?'<span class="gb h">Hombre</span>':m?'<span class="gb m">Mujer</span>':''};
+const prodGender=p=>{const c=catsOf(p),h=c.includes('hombre'),m=c.includes('mujer');return h&&m?'mixto':h?'hombre':m?'mujer':''};
+const gTag=g=>g==='mixto'?'<span class="gb x">Mixto</span>':g==='hombre'?'<span class="gb h">Hombre</span>':g==='mujer'?'<span class="gb m">Mujer</span>':'';
+const genderTag=p=>gTag(prodGender(p));
+/* Género de un color: el que se le asignó, o el del producto si no tiene uno propio */
+const colorGender=(p,n)=>(p.colors||[]).find(c=>c.name===n)?.gender||prodGender(p);

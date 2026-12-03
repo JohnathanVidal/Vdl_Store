@@ -86,7 +86,7 @@ async function pSave(){
 }
 
 /* ===== Editor de tallas y colores: dos formas de cargar (por talla / por color), colores escritos libremente ===== */
-let V={sys:'',mode:'size',rows:[],picked:[],cn:[]};   // rows = [{size,color,qty,on}] es la fuente de verdad
+let V={sys:'',mode:'size',rows:[],picked:[],cn:[],cg:{}};   // rows = [{size,color,qty,on}] es la fuente de verdad
 const cleanC=s=>String(s||'').replace(/\//g,'-').replace(/[^\p{L}\p{N} \-+&]/gu,'').replace(/\s+/g,' ').trim().slice(0,30).replace(/^./,c=>c.toUpperCase());
 const cleanS=s=>String(s||'').replace(/[^\p{L}\p{N}.\-]/gu,'').slice(0,10);
 const sameC=(a,b)=>TXT.norm(a)===TXT.norm(b);
@@ -98,7 +98,8 @@ const vKeys=()=>[...new Set([...SIZE_SYSTEMS[V.sys],...V.rows.map(r=>r.size)])];
 const vSel=s=>V.picked.includes(s)||V.rows.some(r=>r.size===s);
 const vColors=()=>{const o=[];[...V.cn,...V.rows.map(r=>r.color)].forEach(c=>{if(!o.some(x=>sameC(x,c)))o.push(c)});return o};
 function vInit(p){
-  V={sys:p.sizeSystem||'',mode:'size',rows:[],picked:[],cn:[]};
+  V={sys:p.sizeSystem||'',mode:'size',rows:[],picked:[],cn:[],cg:{}};
+  (p.colors||[]).forEach(c=>{if(c.gender)V.cg[cleanC(c.name)]=c.gender});
   V.rows=(p.variants||[]).map(v=>({size:cleanS(v.size),color:cleanC(v.color),qty:v.stock|0,on:v.active!==false}));
   if(!p.variants?.length)V.rows=(p.sizes||[]).map(s=>({size:cleanS(s.size),color:'Único',qty:s.stock|0,on:s.active!==false}));
   if(!SIZE_SYSTEMS[V.sys])V.sys=Object.keys(SIZE_SYSTEMS).find(k=>V.rows.every(r=>SIZE_SYSTEMS[k].includes(r.size)))||Object.keys(SIZE_SYSTEMS)[0];
@@ -126,7 +127,7 @@ function vByColor(){
   return `<div class="small" style="color:var(--g3)">2. Escribe un color y agrégalo. Luego elige para ese color las tallas que hay y sus cantidades.</div>
   <div class="addc"><input id="ncol" placeholder="Ej: Blanco con negro" maxlength="30" onkeydown="if(event.key==='Enter'){event.preventDefault();vAddCol()}"><button type="button" class="btn-o" onclick="vAddCol()">Agregar color</button></div>
   ${cs.map((c,ci)=>{const mine=V.rows.map((r,i)=>[r,i]).filter(([r])=>sameC(r.color,c)),allOn=ks.length>0&&ks.every(s=>mine.some(([r])=>r.size===s));
-    return `<div class="vcard"><div class="vh"><b><span class="sw-c" style="background:${swatchBg(c)}"></span> ${esc(c)}</b><button type="button" class="x" onclick="vDelCol(${ci})">Quitar color ✕</button></div>
+    return `<div class="vcard"><div class="vh"><b><span class="sw-c" style="background:${swatchBg(c)}"></span> ${esc(c)}</b><select class="gsel" onchange="vGM(${ci},this.value)" aria-label="Para quién es este color">${genOpts(V.cg[c])}</select><button type="button" class="x" onclick="vDelCol(${ci})">Quitar color ✕</button></div>
     <div><label class="act" style="display:inline-flex"><input type="checkbox" ${allOn?'checked':''} onchange="vAllCol(${ci},this.checked)"> <b>Todas las tallas</b></label> <span class="inq">· Cantidad para todas: <input type="number" min="0" id="q_${ci}" placeholder="0" onchange="vQtyAll(${ci},this.value)"></span></div>
     <div class="chiprow">${ks.map(s=>{const m=mine.find(([r])=>r.size===s);return m?`<div class="ce"><label class="act"><input type="checkbox" checked onchange="vTogB(${ci},'${s}')"> <b>${s}</b></label><input type="number" min="0" value="${m[0].qty}" oninput="vSet(${m[1]},'qty',this.value)" aria-label="Cantidad"><label class="act"><input type="checkbox" ${m[0].on?'checked':''} onchange="vSet(${m[1]},'on',this.checked)"> Activo</label></div>`:`<div class="ce off"><label class="act"><input type="checkbox" onchange="vTogB(${ci},'${s}')"> ${s}</label></div>`}).join('')}</div></div>`}).join('')}`;
 }
@@ -146,7 +147,7 @@ const vTot=()=>{$('#vtot').textContent=vCollect().stock};
 /* variants = fuente de verdad (talla+color+stock); sizes/colors se derivan para filtros y vitrina. Stock total automático */
 function vCollect(){
   const order=vKeys(),variants=V.rows.filter(r=>r.size&&r.color).map(r=>{const h=colorHexes(r.color);return{size:r.size,color:r.color,hex:h[0],hex2:h[1]||'',stock:r.qty,active:r.on}}),sizes=[],colors=[];
-  variants.forEach(v=>{let a=sizes.find(x=>x.size===v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name===v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,hex2:v.hex2,stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
+  variants.forEach(v=>{let a=sizes.find(x=>x.size===v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name===v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,hex2:v.hex2,gender:V.cg[v.color]||'',stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
   sizes.sort((a,b)=>order.indexOf(a.size)-order.indexOf(b.size));
   return {variants,sizes,colors,stock:variants.reduce((t,v)=>t+(v.active?v.stock:0),0)};
 }
@@ -178,8 +179,13 @@ const ciCollect=()=>ciNames().map(n=>({color:n,images:(CIMG[n]||[]).map(u=>u.tri
 const ciThumbs=i=>(CIMG[ciNames()[i]]||[]).filter(ciHttps).map((u,k)=>`<span class="cti"><img src="${esc(u)}" alt=""><button type="button" class="x" onclick="ciDel(${i},${k})" aria-label="Quitar imagen">✕</button></span>`).join('');
 function ciRender(){
   const el=$('#cbox');if(!el)return;const ns=ciNames();
-  el.innerHTML=`<div class="small" style="color:var(--g3)">3. Imágenes por color (opcional). Al elegir un color en la tienda se mostrarán sus fotos, y al deslizar a una foto se selecciona su color.</div>`+(ns.length?ns.map((n,i)=>`<div class="cimg"><div class="chd"><span class="sw-c" style="background:${swatchBg(n)};width:18px;height:18px"></span><b>${esc(n)}</b></div><textarea rows="2" placeholder="Una URL https por línea" oninput="ciSet(${i},this.value)" onchange="$('#cth${i}').innerHTML=ciThumbs(${i})">${esc((CIMG[n]||[]).join('\n'))}</textarea><div class="cth" id="cth${i}">${ciThumbs(i)}</div><label class="cup">Subir imágenes de este color<input type="file" accept="image/*" multiple onchange="ciUpload(${i},this)"></label></div>`).join(''):'<p class="small">Agrega tallas y colores arriba para poder asignarles imágenes.</p>');
+  el.innerHTML=`<div class="small" style="color:var(--g3)">3. Para quién es cada color e imágenes (opcional). Al elegir un color en la tienda se mostrarán sus fotos, y al deslizar a una foto se selecciona su color.</div>`+(ns.length?ns.map((n,i)=>`<div class="cimg"><div class="chd"><span class="sw-c" style="background:${swatchBg(n)};width:18px;height:18px"></span><b>${esc(n)}</b><select class="gsel" onchange="vGI(${i},this.value)" aria-label="Para quién es este color">${genOpts(V.cg[n])}</select></div><textarea rows="2" placeholder="Una URL https por línea" oninput="ciSet(${i},this.value)" onchange="$('#cth${i}').innerHTML=ciThumbs(${i})">${esc((CIMG[n]||[]).join('\n'))}</textarea><div class="cth" id="cth${i}">${ciThumbs(i)}</div><label class="cup">Subir imágenes de este color<input type="file" accept="image/*" multiple onchange="ciUpload(${i},this)"></label></div>`).join(''):'<p class="small">Agrega tallas y colores arriba para poder asignarles imágenes.</p>');
 }
 const ciSet=(i,t)=>{CIMG[ciNames()[i]]=t.split('\n').map(x=>x.trim()).filter(Boolean)};
 const ciDel=(i,k)=>{const n=ciNames()[i];CIMG[n].splice(k,1);ciRender()};
 async function ciUpload(i,inp){toast('Subiendo…');try{const u=await uploadImages(inp.files),n=ciNames()[i];CIMG[n]=[...(CIMG[n]||[]),...u];ciRender();toast('Imágenes listas')}catch(e){toast(e.message)}}
+
+/* ===== v6: género por color (Según el producto / Hombre / Mujer / Mixto) ===== */
+const genOpts=v=>[['','Según el producto'],['hombre','Hombre'],['mujer','Mujer'],['mixto','Mixto']].map(([k,l])=>`<option value="${k}" ${(v||'')===k?'selected':''}>${l}</option>`).join('');
+const setCG=(n,g)=>{if(g)V.cg[n]=g;else delete V.cg[n];vRender()};
+const vGM=(ci,g)=>setCG(vColors()[ci],g),vGI=(i,g)=>setCG(ciNames()[i],g);
