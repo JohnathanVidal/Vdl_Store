@@ -48,7 +48,7 @@ async function cAdd(){const n=$('#cn').value.trim();if(!n)return;await db.collec
 async function aProducts(el){
   if(A.edit!==null)return pForm(el);
   const s=await db.collection('products').orderBy('createdAt','desc').get();
-  el.innerHTML=`<button class="btn-k mb-2" onclick="A.edit='new';adminView()">+ Nuevo producto</button>${s.docs.map(d=>{const p=d.data();return `<div class="row-i"><div class="th"><img src="${esc(p.images?.[0]||'')}" alt=""></div><div class="g"><b>${esc(p.name)}</b><small>${esc(p.category)} · ${fmt(p.price)} · stock ${p.stock??0}</small></div><div class="r"><label><input type="checkbox" ${p.active?'checked':''} onchange="pTog('${d.id}',this.checked)"> Activo</label><button class="lnk" onclick="A.edit='${d.id}';adminView()">Editar</button><button class="x" onclick="pDel('${d.id}')">✕</button></div></div>`}).join('')||'<p class="empty">Sin productos.</p>'}`;
+  el.innerHTML=`<button class="btn-k mb-2" onclick="A.edit='new';adminView()">+ Nuevo producto</button><input id="psq" class="w-100 mb-1" type="search" placeholder="Buscar producto por nombre (para saber si ya existe)…" oninput="pFilter(this.value)" aria-label="Buscar producto"><div id="psn" class="small mb-2" style="color:var(--g3)"></div>${s.docs.map(d=>{const p=d.data();return `<div class="row-i prow" data-n="${esc(p.name)}"><div class="th"><img src="${esc(cover(p))}" alt=""></div><div class="g"><b>${esc(p.name)}</b><small>${esc(p.category)} · ${fmt(p.price)} · stock ${p.stock??0}</small></div><div class="r"><label><input type="checkbox" ${p.active?'checked':''} onchange="pTog('${d.id}',this.checked)"> Activo</label><button class="lnk" onclick="A.edit='${d.id}';adminView()">Editar</button><button class="x" onclick="pDel('${d.id}')">✕</button></div></div>`}).join('')||'<p class="empty">Sin productos.</p>'}`;
 }
 const pTog=async(id,a)=>{await db.collection('products').doc(id).update({active:a});loadData()};
 const pDel=async id=>{if(confirm('¿Eliminar producto?')){await db.collection('products').doc(id).delete();refresh()}};
@@ -58,25 +58,27 @@ const ATTRS=['material','fit','cuello','manga','largo','cuidados','suela','tipo'
 async function pForm(el){
   let p={active:true};
   if(A.edit!=='new'){const d=await db.collection('products').doc(A.edit).get();p=d.data()}
+  try{A.all=(await db.collection('products').get()).docs.map(d=>({id:d.id,...d.data()}))}catch(e){A.all=[]}
   const at=p.attrs||{},f=(id,l,v='',t='text')=>`<label>${l}<input id="${id}" type="${t}" value="${esc(v)}"></label>`;
   el.innerHTML=`<button class="lnk" onclick="A.edit=null;adminView()">← Productos</button><div class="f mt-3">
-  ${f('pn','Nombre',p.name)}<label>Descripción<textarea id="pd" rows="3">${esc(p.description)}</textarea></label>
+  ${f('pn','Nombre',p.name)}<div id="dup"></div><label>Descripción<textarea id="pd" rows="3">${esc(p.description)}</textarea></label>
   ${f('pp','Precio',p.price,'number')}${f('po','Precio anterior (tachado)',p.oldPrice,'number')}
   <label>Categoría<select id="pc">${S.cats.map(c=>`<option value="${c.id}" ${c.id==p.category?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
   ${f('pt','Tags (separados por coma)',(p.tags||[]).join(', '))}
-  <div id="vbox"></div>
+  <div id="vbox"></div><div id="cbox"></div>
   ${ATTRS.map(k=>f('a_'+k,k[0].toUpperCase()+k.slice(1),at[k])).join('')}
-  <label>Imágenes (una URL por línea)<textarea id="pi" rows="4">${esc((p.images||[]).join('\n'))}</textarea></label>
+  <label>Imágenes generales, para todos los colores (una URL por línea)<textarea id="pi" rows="4">${esc((p.images||[]).join('\n'))}</textarea></label>
   <label>Subir imágenes a Cloudinary<input type="file" accept="image/*" multiple onchange="pUp(this)"></label>
   <label><span><input type="checkbox" id="pa" ${p.active?'checked':''}> Activo</span></label><label><span><input type="checkbox" id="pf" ${p.featured?'checked':''}> Destacado</span></label>
-  <button class="btn-k" onclick="pSave()">Guardar producto</button></div>`;vInit(p);
+  <button class="btn-k" onclick="pSave()">Guardar producto</button></div>`;ciLoad(p);vInit(p);$('#pn').addEventListener('input',dupCheck);dupCheck();
 }
 async function pUp(i){toast('Subiendo…');try{const u=await uploadImages(i.files);$('#pi').value=($('#pi').value.trim()+'\n'+u.join('\n')).trim();toast('Imágenes listas')}catch(e){toast(e.message)}}
 async function pSave(){
   const {variants,sizes,colors,stock}=vCollect(),attrs={};ATTRS.forEach(k=>{const v=$('#a_'+k).value.trim();if(v)attrs[k]=v});
-  const d={name:$('#pn').value.trim(),description:$('#pd').value.trim(),price:+$('#pp').value||0,oldPrice:+$('#po').value||0,category:$('#pc').value,tags:$('#pt').value.split(',').map(x=>x.trim()).filter(Boolean),sizes,colors,attrs,images:$('#pi').value.split('\n').map(x=>x.trim()).filter(u=>/^https:\/\/[^\s"'<>]+$/.test(u)),active:$('#pa').checked,featured:$('#pf').checked,variants,sizeSystem:V.sys,stock};
+  const d={name:$('#pn').value.trim(),description:$('#pd').value.trim(),price:+$('#pp').value||0,oldPrice:+$('#po').value||0,category:$('#pc').value,tags:$('#pt').value.split(',').map(x=>x.trim()).filter(Boolean),sizes,colors,attrs,images:$('#pi').value.split('\n').map(x=>x.trim()).filter(u=>/^https:\/\/[^\s"'<>]+$/.test(u)),active:$('#pa').checked,featured:$('#pf').checked,variants,sizeSystem:V.sys,stock,colorImages:ciCollect()};
   if(!d.name||!d.price)return toast('Nombre y precio son obligatorios');
   if(!variants.length)return toast('Elige al menos una talla y agrega sus colores y cantidades');
+  if(A.edit=='new'){const same=dupFind(d.name).find(h=>h.same);if(same&&!confirm(`Ya existe «${same.p.name}» (mismo modelo). Si este producto es solo otro color, cancela y agrégalo a ese producto desde «Editar este».\n\n¿Crear de todos modos un producto nuevo?`))return}
   if(A.edit=='new')await db.collection('products').add({...d,sold:0,createdAt:TS()});else await db.collection('products').doc(A.edit).update(d);
   toast('Producto guardado');A.edit=null;refresh();
 }
@@ -95,7 +97,7 @@ function vRender(){
   $('#vbox').innerHTML=`<label>1. Tipo de talla<select onchange="V.sys=this.value;vRender()">${Object.keys(SIZE_SYSTEMS).map(k=>`<option ${k==V.sys?'selected':''}>${k}</option>`).join('')}</select></label>
   <div class="small" style="color:var(--g3)">2. Marca cada talla que tienes. Al lado escribe de qué color es y cuántas unidades hay.</div>
   <div class="slist">${keys.map(s=>{const o=V.sizes[s];return `<div class="srow"><label class="stog"><input type="checkbox" ${o?'checked':''} onchange="vTog('${s}')"> Talla ${s}</label>${o?`<div class="sbody">${o.colors.map((c,i)=>`<div class="vr"><span class="sw-c" style="background:${COLORS[c.name]||'#888'};width:18px;height:18px"></span><select onchange="vSet('${s}',${i},'name',this.value);vRender()">${[...new Set([...Object.keys(COLORS),c.name])].map(n=>`<option ${n==c.name?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="number" min="0" value="${c.qty}" oninput="vSet('${s}',${i},'qty',this.value)" aria-label="Cantidad"><small>unid.</small><label class="act"><input type="checkbox" ${c.on?'checked':''} onchange="vSet('${s}',${i},'on',this.checked)"> Activo</label><button type="button" class="x" onclick="vDelC('${s}',${i})">✕</button></div>`).join('')}<button type="button" class="lnk" onclick="vAddC('${s}')">+ Otro color</button></div>`:''}</div>`}).join('')}</div>
-  <div class="vtotal">Stock total: <b id="vtot"></b> unidades</div>`;vTot();
+  <div class="vtotal">Stock total: <b id="vtot"></b> unidades</div>`;vTot();ciRender();
 }
 const vTog=s=>{V.sizes[s]?delete V.sizes[s]:V.sizes[s]={colors:[{name:'Negro',qty:0,on:true}]};vRender()};
 const vAddC=s=>{V.sizes[s].colors.push({name:'Blanco',qty:0,on:true});vRender()};
@@ -109,3 +111,36 @@ function vCollect(){
   variants.forEach(v=>{let a=sizes.find(x=>x.size==v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name==v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
   return {variants,sizes,colors,stock:variants.reduce((t,v)=>t+(v.active?v.stock:0),0)};
 }
+
+/* ===== v3: buscador de duplicados ===== */
+/* Productos existentes (activos o no) con nombre muy parecido. El color no cuenta: mismo modelo = mismo producto */
+const dupFind=name=>(A.all||[]).filter(p=>p.id!==A.edit).map(p=>({p,...TXT.dup(name,p.name)})).filter(h=>h.score>=.7).sort((a,b)=>b.score-a.score).slice(0,5);
+function dupCheck(){
+  const el=$('#dup');if(!el)return;const n=$('#pn').value;
+  if(TXT.norm(n).length<3){el.innerHTML='';return}
+  const h=dupFind(n);
+  el.innerHTML=h.length?`<div class="dupbox"><b>⚠ Ya existe algo parecido</b><small>Si es el mismo modelo en otro color, no crees uno nuevo: abre el existente y agrega el color con sus imágenes.</small>${h.map(x=>`<div class="row-i"><div class="th"><img src="${esc(cover(x.p))}" alt=""></div><div class="g">${esc(x.p.name)}<small>${x.same?(x.color?'Mismo modelo (distinto color)':'Mismo nombre'):x.score>=.8?'Muy similar':'Similar'}${x.p.active?'':' · inactivo'}</small></div><button type="button" class="lnk" onclick="dupOpen('${esc(x.p.id)}')">Editar este</button></div>`).join('')}</div>`:'<div class="dupok">✓ No hay productos con nombre parecido</div>';
+}
+function dupOpen(id){if(confirm('Se cerrará este formulario (los cambios sin guardar se perderán) y se abrirá el producto existente.'))  {A.edit=id;adminView()}}
+/* Filtro de la lista de productos con "Quizá quisiste decir…" */
+function pFilter(q){
+  const rows=[...document.querySelectorAll('.prow')],n=$('#psn');
+  if(!TXT.norm(q)){rows.forEach(r=>r.style.display='');n.textContent='';return}
+  const r=TXT.rank(q,rows,x=>x.dataset.n),keep=new Set(r.hits.map(h=>h.it));
+  rows.forEach(x=>x.style.display=keep.has(x)?'':'none');
+  n.innerHTML=r.mode=='fuzzy'?`Quizá quisiste decir: <b>${esc(r.hits[0].it.dataset.n)}</b>`:r.mode=='none'?'✓ No existe ningún producto con ese nombre.':'';
+}
+/* ===== v3: imágenes independientes por color ===== */
+let CIMG={};
+const ciHttps=u=>/^https:\/\/[^\s"'<>]+$/.test(u);
+const ciNames=()=>[...new Set(Object.values(V.sizes).flatMap(o=>o.colors.map(c=>c.name)))];
+const ciLoad=p=>{CIMG={};(p.colorImages||[]).forEach(g=>{CIMG[g.color]=[...(g.images||[])]})};
+const ciCollect=()=>ciNames().map(n=>({color:n,images:(CIMG[n]||[]).map(u=>u.trim()).filter(ciHttps).slice(0,10)})).filter(g=>g.images.length);
+const ciThumbs=i=>(CIMG[ciNames()[i]]||[]).filter(ciHttps).map((u,k)=>`<span class="cti"><img src="${esc(u)}" alt=""><button type="button" class="x" onclick="ciDel(${i},${k})" aria-label="Quitar imagen">✕</button></span>`).join('');
+function ciRender(){
+  const el=$('#cbox');if(!el)return;const ns=ciNames();
+  el.innerHTML=`<div class="small" style="color:var(--g3)">3. Imágenes por color (opcional). Al elegir un color en la tienda se mostrarán sus fotos, y al deslizar a una foto se selecciona su color.</div>`+(ns.length?ns.map((n,i)=>`<div class="cimg"><div class="chd"><span class="sw-c" style="background:${COLORS[n]||'#888'};width:18px;height:18px"></span><b>${esc(n)}</b></div><textarea rows="2" placeholder="Una URL https por línea" oninput="ciSet(${i},this.value)" onchange="$('#cth${i}').innerHTML=ciThumbs(${i})">${esc((CIMG[n]||[]).join('\n'))}</textarea><div class="cth" id="cth${i}">${ciThumbs(i)}</div><label class="cup">Subir imágenes de este color<input type="file" accept="image/*" multiple onchange="ciUpload(${i},this)"></label></div>`).join(''):'<p class="small">Agrega tallas y colores arriba para poder asignarles imágenes.</p>');
+}
+const ciSet=(i,t)=>{CIMG[ciNames()[i]]=t.split('\n').map(x=>x.trim()).filter(Boolean)};
+const ciDel=(i,k)=>{const n=ciNames()[i];CIMG[n].splice(k,1);ciRender()};
+async function ciUpload(i,inp){toast('Subiendo…');try{const u=await uploadImages(inp.files),n=ciNames()[i];CIMG[n]=[...(CIMG[n]||[]),...u];ciRender();toast('Imágenes listas')}catch(e){toast(e.message)}}

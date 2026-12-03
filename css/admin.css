@@ -22,3 +22,11 @@
 .adm .f .stog{display:flex;flex-direction:row;align-items:center;gap:.5rem;width:120px;flex:none;color:var(--ink);font-size:.95rem;font-weight:600;padding-top:.3rem}
 .sbody{flex:1;min-width:230px}.adm .f .act{display:flex;flex-direction:row;align-items:center;gap:.3rem;color:var(--ink);font-size:.85rem}
 .vtotal{padding:.8rem;background:var(--g1);border-radius:var(--r)}
+
+/* ===== v3: duplicados e imágenes por color ===== */
+.dupbox{border:1px solid var(--ink);border-radius:10px;padding:.7rem .8rem}.dupbox>small{display:block;color:var(--g3);margin:.2rem 0 .3rem}
+.dupok{font-size:.8rem;color:var(--g3)}
+.cimg{border:1px solid var(--g2);border-radius:10px;padding:.7rem;margin-top:.6rem;display:grid;gap:.5rem}
+.cimg .chd{display:flex;align-items:center;gap:.5rem}
+.cth{display:flex;gap:.4rem;flex-wrap:wrap}.cti{position:relative}.cti img{width:52px;height:68px;object-fit:cover;border-radius:4px}
+.cti .x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:.7rem;line-height:1;padding:0}

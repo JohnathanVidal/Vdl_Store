@@ -14,6 +14,7 @@ async function ensureUser(u){
 auth.onAuthStateChanged(async u=>{
   S.user=u;S.role=null;
   try{if(u)S.role=await ensureUser(u)}catch(e){toast('Error de sesión: '+e.code)}
+  await loadFavs();
   bump();if(S.ready){renderChrome();route()}
 });
 /* El admin cierra sesión solo tras 30 min sin actividad */

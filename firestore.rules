@@ -23,6 +23,12 @@ service cloud.firestore {
         && (request.resource.data.role == 'cliente' || (request.resource.data.role == 'admin' && !exists(/databases/$(db)/documents/meta/setup)));
       allow update: if isAdmin();
     }
+    // Favoritos: cada usuario lee/escribe solo los suyos (users/{uid}/favorites/{productId})
+    match /users/{uid}/favorites/{pid} {
+      allow read, delete: if signed() && request.auth.uid == uid;
+      allow create: if signed() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['productId','createdAt'])
+        && request.resource.data.productId == pid && request.resource.data.createdAt == request.time;
+    }
     match /orders/{id} {
       allow create: if signed() && request.resource.data.keys().hasOnly(['userId','customer','items','total','status','notes','createdAt'])
         && request.resource.data.userId == request.auth.uid && request.resource.data.customer.email == request.auth.token.email

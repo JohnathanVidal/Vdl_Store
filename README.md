@@ -2,7 +2,7 @@
 Catálogo de moda mobile-first (blanco/negro) con Firebase (Auth Google + Firestore), Cloudinary y pedidos por WhatsApp.
 
 ## Estructura
-`index.html` · `css/style.css`, `css/admin.css` · `js/firebase.js, cloudinary.js, auth.js, cart.js, app.js, admin.js, reports.js` · `firestore.rules`
+`index.html` · `css/style.css`, `css/admin.css` · `js/firebase.js, cloudinary.js, cart.js, search.js, favorites.js, auth.js, app.js, admin.js, reports.js` · `firestore.rules`
 
 ## Puesta en marcha
 1. En Firebase Console activa **Authentication → Google** y **Firestore**.
@@ -23,6 +23,14 @@ Firebase Hosting (`firebase init hosting`, public = esta carpeta, `firebase depl
 
 ## Novedades v2
 Footer con redes, editor de tallas/colores/cantidad (stock automático), menú móvil corregido, cards con elevación, lupa de zoom en PC, header *liquid glass* (solo CSS), modo claro/oscuro y refuerzo de seguridad.
+
+## Novedades v3
+- **Buscador con lupa** (header): se expande, busca por nombre mientras escribes y, si hay errores ortográficos, muestra **"Quizá quisiste decir: …"** con los productos más cercanos (distancia de Damerau-Levenshtein, ignora tildes y mayúsculas). Código en `js/search.js`.
+- **Anti-duplicados en el admin**: al escribir el nombre de un producto nuevo se avisa si ya existe uno igual o parecido. El color no cuenta: *"Camiseta Oversize Negra"* y *"Camiseta Oversize Blanca"* son el mismo modelo, así que el aviso ofrece **Editar este** para agregar el color al existente. Al guardar un producto nuevo con el mismo modelo se pide confirmación. La lista de productos también tiene buscador.
+- **Imágenes por color**: en el formulario de producto, bajo las tallas, cada color tiene sus propias imágenes (URL o subida a Cloudinary). En la tienda, al elegir un color se muestran sus fotos y al tocar/deslizar una foto se selecciona su color. Se guarda en el campo nuevo `colorImages: [{color, images[]}]` (`images` sigue siendo la galería general; los productos antiguos funcionan igual). El stock sigue siendo por talla+color.
+- **Favoritos** (corazón en las cards y en el detalle). Sin sesión aparece el aviso para iniciar sesión; con sesión se guardan en `users/{uid}/favorites/{productId}` y se ven en **Mi cuenta** (`#/account`: nombre del usuario, barra inferior "Cuenta" o menú lateral → "Mis favoritos").
+
+> ⚠️ **Vuelve a publicar `firestore.rules`** (Firebase Console → Firestore → Reglas, o `firebase deploy --only firestore:rules`). Se añadió el bloque `users/{uid}/favorites/{pid}`; sin él los favoritos darán `permission-denied`.
 
 ## Seguridad
 **Ya incluido:** reglas de Firestore con denegación por defecto y validación de datos; el rol admin no se puede auto-asignar tras el primer login; los pedidos se registran con precios releídos de Firestore (el carrito local no es confiable); CSP, HSTS, anti-clickjacking y demás cabeceras (`firebase.json`); escape de HTML en todo dato dinámico; subida de imágenes limitada a JPG/PNG/WEBP ≤ 5 MB; URLs de imagen solo `https`; cierre de sesión del admin tras 30 min inactivo; enlaces externos con `noopener noreferrer`.

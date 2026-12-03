@@ -8,12 +8,11 @@
     content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://res.cloudinary.com https://*.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://api.cloudinary.com; frame-src https://*.firebaseapp.com https://*.googleapis.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>VDL Store</title>
-  <link rel="icon" type="image/x-icon" href="./img/Logotipo.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=3" rel="stylesheet">
-  <link href="css/admin.css?v=3" rel="stylesheet">
+  <link href="css/style.css?v=4" rel="stylesheet">
+  <link href="css/admin.css?v=4" rel="stylesheet">
   <script src="js/theme.js?v=3"></script>
 </head>
 
@@ -21,13 +20,27 @@
   <header class="top">
     <div class="bar">
       <button class="ib" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-label="Menú">☰</button>
+      <div class="sx" id="sx" role="search"><span class="sx-i" aria-hidden="true"><svg width="20" height="20"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg></span><input id="sq" type="search" placeholder="Buscar productos…" autocomplete="off"
+          autocapitalize="off" spellcheck="false" aria-label="Buscar productos"><button type="button" class="ib"
+          onclick="searchClose()" aria-label="Cerrar búsqueda">✕</button></div>
       <a href="#/" class="logo">VDL Store</a>
-      <div class="d-flex gap-1 align-items-center"><button class="ib" id="themeBtn" onclick="toggleTheme()"
+      <div class="d-flex gap-1 align-items-center"><button class="ib" id="sBtn" onclick="searchToggle()"
+          aria-label="Buscar" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg></button><button class="ib" id="themeBtn" onclick="toggleTheme()"
           aria-label="Cambiar tema"></button><button class="ib" id="uBtn" onclick="login()"
           aria-label="Cuenta">Ingresar</button>
         <a href="#/cart" class="ib" aria-label="Carrito">Bolsa <span id="cBadge" class="badge-k">0</span></a>
       </div>
     </div>
+    <div class="sres" id="sres" aria-live="polite"></div>
   </header>
   <div class="offcanvas offcanvas-start" id="menu">
     <div class="offcanvas-header"><b class="logo">VDL Store</b><button class="btn-close"
@@ -40,7 +53,7 @@
   <footer class="foot">
     <div class="fgrid">
       <div><b class="logo" style="text-align:left;display:block">VDL Store</b>
-        <p>¿Quieres una tienda online como esta para tu negocio? Contáctame y la creamos juntos.</p>
+        <p>¿Quieres una tienda online similar para tu negocio? Contáctame y la creamos juntos.</p>
       </div>
       <div>
         <h4>Llamadas y WhatsApp</h4><a class="ftel" href="tel:+573203203445">320 320 3445</a>
@@ -79,7 +92,8 @@
     <div class="fbot">© 2026 VDL Store · Desarrollo web por @jhn_vidal</div>
   </footer>
   <nav class="bnav"><a href="#/">Inicio</a><a href="#/c/all">Catálogo</a><a href="#/cart">Bolsa</a><a href="#"
-      onclick="event.preventDefault();S.user?location.hash='#/admin':login()">Cuenta</a></nav>
+      onclick="event.preventDefault();S.user?location.hash=(S.role=='admin'?'#/admin':'#/account'):login()">Cuenta</a>
+  </nav>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -88,10 +102,12 @@
   <script src="js/firebase.js?v=3"></script>
   <script src="js/cloudinary.js?v=3"></script>
   <script src="js/cart.js?v=3"></script>
-  <script src="js/auth.js?v=3"></script>
+  <script src="js/search.js?v=4"></script>
+  <script src="js/favorites.js?v=4"></script>
+  <script src="js/auth.js?v=4"></script>
   <script src="js/reports.js?v=3"></script>
-  <script src="js/admin.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/admin.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 
 </html>
