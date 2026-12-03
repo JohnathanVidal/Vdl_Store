@@ -81,7 +81,7 @@ async function pSave(){
   toast('Producto guardado');A.edit=null;refresh();
 }
 
-/* ===== Editor de tallas + colores + cantidad (stock total automático) ===== */
+/* ===== Editor de tallas: tipo -> lista de tallas -> color y cantidad al lado (stock total automático) ===== */
 let V={sys:'',sizes:{}};
 function vInit(p){
   V={sys:p.sizeSystem||'',sizes:{}};
@@ -92,10 +92,10 @@ function vInit(p){
 }
 function vRender(){
   const keys=[...new Set([...SIZE_SYSTEMS[V.sys],...Object.keys(V.sizes)])];
-  $('#vbox').innerHTML=`<label>Tipo de talla<select onchange="V.sys=this.value;vRender()">${Object.keys(SIZE_SYSTEMS).map(k=>`<option ${k==V.sys?'selected':''}>${k}</option>`).join('')}</select></label>
-  <div class="small text-secondary">Toca las tallas que tienes disponibles:</div><div class="chipsz">${keys.map(s=>`<button type="button" class="${V.sizes[s]?'on':''}" onclick="vTog('${s}')">${s}</button>`).join('')}</div>
-  ${Object.keys(V.sizes).map(s=>`<div class="vcard"><b>Talla ${s}</b>${V.sizes[s].colors.map((c,i)=>`<div class="vr"><select onchange="vSet('${s}',${i},'name',this.value)">${[...new Set([...Object.keys(COLORS),c.name])].map(n=>`<option ${n==c.name?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="number" min="0" value="${c.qty}" oninput="vSet('${s}',${i},'qty',this.value)"><small>unidades</small><label class="flex-row"><input type="checkbox" ${c.on?'checked':''} onchange="vSet('${s}',${i},'on',this.checked)"> Activo</label><button type="button" class="x" onclick="vDelC('${s}',${i})">✕</button></div>`).join('')}<button type="button" class="lnk mt-2" onclick="vAddC('${s}')">+ Agregar otro color</button></div>`).join('')}
-  <div>Stock total: <b id="vtot"></b></div>`;vTot();
+  $('#vbox').innerHTML=`<label>1. Tipo de talla<select onchange="V.sys=this.value;vRender()">${Object.keys(SIZE_SYSTEMS).map(k=>`<option ${k==V.sys?'selected':''}>${k}</option>`).join('')}</select></label>
+  <div class="small" style="color:var(--g3)">2. Marca cada talla que tienes. Al lado escribe de qué color es y cuántas unidades hay.</div>
+  <div class="slist">${keys.map(s=>{const o=V.sizes[s];return `<div class="srow"><label class="stog"><input type="checkbox" ${o?'checked':''} onchange="vTog('${s}')"> Talla ${s}</label>${o?`<div class="sbody">${o.colors.map((c,i)=>`<div class="vr"><span class="sw-c" style="background:${COLORS[c.name]||'#888'};width:18px;height:18px"></span><select onchange="vSet('${s}',${i},'name',this.value);vRender()">${[...new Set([...Object.keys(COLORS),c.name])].map(n=>`<option ${n==c.name?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="number" min="0" value="${c.qty}" oninput="vSet('${s}',${i},'qty',this.value)" aria-label="Cantidad"><small>unid.</small><label class="act"><input type="checkbox" ${c.on?'checked':''} onchange="vSet('${s}',${i},'on',this.checked)"> Activo</label><button type="button" class="x" onclick="vDelC('${s}',${i})">✕</button></div>`).join('')}<button type="button" class="lnk" onclick="vAddC('${s}')">+ Otro color</button></div>`:''}</div>`}).join('')}</div>
+  <div class="vtotal">Stock total: <b id="vtot"></b> unidades</div>`;vTot();
 }
 const vTog=s=>{V.sizes[s]?delete V.sizes[s]:V.sizes[s]={colors:[{name:'Negro',qty:0,on:true}]};vRender()};
 const vAddC=s=>{V.sizes[s].colors.push({name:'Blanco',qty:0,on:true});vRender()};

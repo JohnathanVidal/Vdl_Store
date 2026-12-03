@@ -20,7 +20,7 @@ async function renderReports(el){
   <h2 class="sec">Productos más vendidos</h2><table><tr><th>Producto</th><th>Cant.</th><th>Ingresos</th></tr>${top(P)}</table>
   <h2 class="sec">Categorías más vendidas</h2><table><tr><th>Categoría</th><th>Cant.</th><th>Ingresos</th></tr>${top(C)}</table>
   <h2 class="sec">Bajo stock (≤5)</h2><table>${ls.docs.map(d=>`<tr><td>${esc(d.data().name)}</td><td>${d.data().stock}</td></tr>`).join('')||'<tr><td>Todo en orden</td></tr>'}</table>`;
-  R.chart?.destroy();R.chart=new Chart($('#rch'),{type:'bar',data:{labels:keys,datasets:[{label:'Ventas',data:keys.map(k=>T[k]),backgroundColor:getComputedStyle(document.body).color}]},options:{plugins:{legend:{display:false}}}});
+  const cs=getComputedStyle(document.body);Chart.defaults.color=cs.color;Chart.defaults.borderColor=cs.getPropertyValue('--g2');R.chart?.destroy();R.chart=new Chart($('#rch'),{type:'bar',data:{labels:keys,datasets:[{label:'Ventas',data:keys.map(k=>T[k]),backgroundColor:getComputedStyle(document.body).color}]},options:{plugins:{legend:{display:false}}}});
 }
 function csvOut(){
   const rows=[['id','fecha','cliente','email','estado','total'],...R.all.map(o=>[o.id,o.createdAt.toDate().toISOString(),o.customer?.name,o.customer?.email,o.status,o.total])];

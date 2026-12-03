@@ -14,7 +14,7 @@ function renderChrome(){
   $('#cBadge').textContent=S.cart.reduce((a,i)=>a+i.qty,0);
   $('#uBtn').textContent=S.user?(S.user.displayName||'').split(' ')[0]:'Ingresar';
   $('#uBtn').onclick=S.user?()=>{location.hash=S.role=='admin'?'#/admin':'#/cart'}:login;
-  $('#menuBody').innerHTML=`<a class="d-block py-2" onclick="menuClose()" href="#/c/all">Todo el catálogo</a>${activeCats().map(c=>`<a class="d-block py-2" onclick="menuClose()" href="#/c/${c.id}">${esc(c.name)}</a>`).join('')}<hr>${S.role=='admin'?'<a class="d-block py-2" onclick="menuClose()" href="#/admin">Panel de administración</a>':''}${S.user?'<button class="lnk" onclick="logout()">Cerrar sesión</button>':'<button class="lnk" onclick="login()">Ingresar con Google</button>'}`;
+  $('#menuBody').innerHTML=`<a class="d-block py-2" onclick="go(event,this.hash)" href="#/c/all">Todo el catálogo</a>${activeCats().map(c=>`<a class="d-block py-2" onclick="go(event,this.hash)" href="#/c/${c.id}">${esc(c.name)}</a>`).join('')}<hr>${S.role=='admin'?'<a class="d-block py-2" onclick="go(event,this.hash)" href="#/admin">Panel de administración</a>':''}${S.user?'<button class="lnk" onclick="logout()">Cerrar sesión</button>':'<button class="lnk" onclick="login()">Ingresar con Google</button>'}`;
 }
 function home(){
   const v=visible(),byDate=[...v].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)),best=[...v].sort((a,b)=>(b.sold||0)-(a.sold||0));
@@ -70,10 +70,14 @@ addEventListener('scroll',()=>$('.top').classList.toggle('glass',scrollY>20),{pa
 function colorAvail(){const vs=CUR.variants||[];if(!vs.length)return;document.querySelectorAll('[data-c]').forEach(b=>{const ok=vs.some(v=>v.size==SEL.size&&v.color==b.dataset.c&&v.active&&v.stock>0);b.disabled=!ok;if(!ok&&b.classList.contains('on')){b.classList.remove('on');SEL.color=''}})}
 /* Lupa tipo AliExpress (solo PC con mouse) */
 function zoomInit(){
-  const w=$('.zwrap'),img=$('#mainImg');if(!w||!matchMedia('(hover:hover) and (min-width:992px)').matches)return;
+  const w=$('.zwrap'),img=$('#mainImg');if(!w||!(matchMedia('(min-width:992px)').matches&&!matchMedia('(pointer:coarse)').matches))return;
   const lens=$('.lens'),res=$('.zres'),Z=2.5;
   w.onmouseenter=()=>{res.style.width=w.offsetWidth+'px';res.style.height=w.offsetHeight+'px';res.style.backgroundImage=`url("${img.src}")`;res.style.backgroundSize=`${w.offsetWidth*Z}px ${w.offsetHeight*Z}px`;lens.style.display=res.style.display='block'};
   w.onmouseleave=()=>{lens.style.display=res.style.display='none'};
   w.onmousemove=e=>{const r=w.getBoundingClientRect(),lw=r.width/Z,lh=r.height/Z,x=Math.min(Math.max(e.clientX-r.left-lw/2,0),r.width-lw),y=Math.min(Math.max(e.clientY-r.top-lh/2,0),r.height-lh);
     Object.assign(lens.style,{width:lw+'px',height:lh+'px',left:x+'px',top:y+'px'});res.style.backgroundPosition=`-${x*Z}px -${y*Z}px`};
 }
+
+/* Navegación del menú lateral: cambia la ruta y cierra el panel (no depende del comportamiento por defecto del enlace) */
+function go(e,h){e.preventDefault();menuClose();if(location.hash===h)route();else location.hash=h}
+document.addEventListener('themechange',()=>{if(location.hash==='#/admin'&&A.tab==='reports')adminView()});
