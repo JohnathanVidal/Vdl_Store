@@ -99,3 +99,14 @@ h2.sec{font-weight:600;font-size:1.15rem;margin:1.8rem 0 .8rem}
 @keyframes gin{from{opacity:.25;transform:translateX(var(--dx,0))}}
 .gnav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.85);color:#111;font-size:1.4rem;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .gprev{left:.5rem}.gnext{right:.5rem}
+
+/* v5: texto del header adaptativo + etiquetas de género */
+.bar .ib{color:inherit}
+.bar>:first-child,.bar>.logo,.bar>:last-child{position:relative;color:var(--hfg,var(--ink));text-shadow:var(--hsh,none);transition:color .3s,text-shadow .3s}
+.bar .badge-k{background:var(--hfg,var(--ink));color:var(--hbg,var(--paper));text-shadow:none;transition:background .3s,color .3s}
+.gb{display:inline-block;font-size:.68rem;font-weight:600;line-height:1;padding:.28rem .65rem;border-radius:99px;border:1px solid;letter-spacing:.02em}
+.pimg .gb{position:absolute;left:.5rem;bottom:.5rem;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.gb.h{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}.gb.m{background:#fce7f3;color:#be185d;border-color:#f9a8d4}.gb.x{background:#e5e7eb;color:#374151;border-color:#d1d5db}
+[data-bs-theme=dark] .gb.h{background:rgba(59,130,246,.25);color:#93c5fd;border-color:rgba(147,197,253,.45)}
+[data-bs-theme=dark] .gb.m{background:rgba(236,72,153,.25);color:#f9a8d4;border-color:rgba(249,168,212,.45)}
+[data-bs-theme=dark] .gb.x{background:rgba(156,163,175,.25);color:#d1d5db;border-color:rgba(209,213,219,.4)}

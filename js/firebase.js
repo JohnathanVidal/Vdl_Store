@@ -17,3 +17,9 @@ const COLORS={'Negro':'#000000','Blanco':'#ffffff','Gris':'#808080','Beige':'#d9
 const S={user:null,role:null,cats:[],prods:[],ready:false,cart:loadCart()};
 /* Solo las 4 primeras activas por defecto; el admin activa el resto */
 const DEFAULT_CATS=[['mujer','Mujer',1],['hombre','Hombre',1],['calzado','Calzado',1],['deportivo','Deportivo',1],['curve','Curve',0],['kids','Kids',0],['accesorios','Accesorios',0],['home','Home',0],['belleza','Belleza',0]].map(([id,name,a],i)=>({id,name,active:!!a,order:i}));
+
+/* Un producto puede tener varias categorías (categories[]); category = la principal (compatibilidad con pedidos e informes) */
+const catsOf=p=>p.categories?.length?p.categories:(p.category?[p.category]:[]);
+const catName=id=>(S.cats.find(c=>c.id==id)||{}).name||id;
+/* Etiqueta de género: hombre = azul, mujer = rosado, ambas = mixto (gris), ninguna = nada */
+const genderTag=p=>{const c=catsOf(p),h=c.includes('hombre'),m=c.includes('mujer');return h&&m?'<span class="gb x">Mixto</span>':h?'<span class="gb h">Hombre</span>':m?'<span class="gb m">Mujer</span>':''};

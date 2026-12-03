@@ -1,13 +1,13 @@
 /* Tienda: datos, rutas (#/, #/c/:id, #/p/:id, #/cart, #/admin), catálogo y producto */
 const F={max:0,size:'',color:'',sort:''},SEL={size:'',color:''};
 const activeCats=()=>S.cats.filter(c=>c.active);
-const visible=()=>{const ids=activeCats().map(c=>c.id);return S.prods.filter(p=>ids.includes(p.category))};
+const visible=()=>{const ids=activeCats().map(c=>c.id);return S.prods.filter(p=>catsOf(p).some(x=>ids.includes(x)))};
 async function loadData(){
   const [c,p]=await Promise.all([db.collection('categories').orderBy('order').get(),db.collection('products').where('active','==',true).get()]);
   S.cats=c.empty?DEFAULT_CATS:c.docs.map(d=>({id:d.id,...d.data()}));
   S.prods=p.docs.map(d=>({id:d.id,...d.data()}));
 }
-const card=p=>`<a class="pcard" href="#/p/${p.id}"><div class="pimg"><img loading="lazy" src="${esc(cover(p))}" alt="${esc(p.name)}">${p.oldPrice>p.price?`<span class="tag">-${Math.round(100-p.price/p.oldPrice*100)}%</span>`:''}${favHeart(p.id)}</div><div class="pinfo"><div class="pname">${esc(p.name)}</div><b>${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</div></a>`;
+const card=p=>`<a class="pcard" href="#/p/${p.id}"><div class="pimg"><img loading="lazy" src="${esc(cover(p))}" alt="${esc(p.name)}">${p.oldPrice>p.price?`<span class="tag">-${Math.round(100-p.price/p.oldPrice*100)}%</span>`:''}${favHeart(p.id)}${genderTag(p)}</div><div class="pinfo"><div class="pname">${esc(p.name)}</div><b>${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</div></a>`;
 const chips=cur=>`<div class="chips"><a class="${cur=='all'?'on':''}" href="#/c/all">Todo</a>${activeCats().map(c=>`<a class="${cur==c.id?'on':''}" href="#/c/${c.id}">${esc(c.name)}</a>`).join('')}</div>`;
 const shelf=(t,a)=>a.length?`<h2 class="sec">${t}</h2><div class="grid">${a.slice(0,8).map(card).join('')}</div>`:'';
 function renderChrome(){
@@ -21,7 +21,7 @@ function home(){
   $('#view').innerHTML=`<section class="hero"><div class="wrap"><h1>Nueva<br>temporada</h1><p>Prendas esenciales, cortes limpios y precios claros. Pide por WhatsApp en minutos.</p><a class="btn-k" href="#/c/all">Ver catálogo</a></div></section>${chips('')}<div class="wrap pt-0">${shelf('Destacados',v.filter(p=>p.featured))}${shelf('Nuevos',byDate)}${shelf('Más vendidos',best.filter(p=>p.sold))}${v.length?'':'<p class="empty">Aún no hay productos. El administrador puede cargarlos desde el panel.</p>'}</div>`;
 }
 function catalog(id='all'){
-  let a=visible().filter(p=>id=='all'||p.category==id);
+  let a=visible().filter(p=>id=='all'||catsOf(p).includes(id));
   const sizes=[...new Set(a.flatMap(p=>(p.sizes||[]).map(s=>s.size)))],colors=[...new Set(a.flatMap(p=>(p.colors||[]).map(c=>c.name)))];
   if(F.max)a=a.filter(p=>p.price<=F.max);
   if(F.size)a=a.filter(p=>(p.sizes||[]).some(s=>s.size==F.size&&s.active!==false&&s.stock>0));
@@ -39,9 +39,9 @@ function product(id){
   const p=S.prods.find(x=>x.id==id);if(!p){$('#view').innerHTML='<p class="empty">Producto no disponible.</p>';return}
   CUR=p;SEL.size=SEL.color='';const im=GAL.items=galItems(p),at=p.attrs||{},c0=im[0]?.c;GAL.i=0;
   $('#view').innerHTML=`<div class="wrap"><div class="gal"><div><div class="zwrap"><img class="main" id="mainImg" src="${esc(im[0]?.u||'')}" alt="">${favHeart(p.id)}${im.length>1?'<button type="button" class="gnav gprev" aria-label="Imagen anterior" onclick="galShow(GAL.i-1,true)">‹</button><button type="button" class="gnav gnext" aria-label="Imagen siguiente" onclick="galShow(GAL.i+1,true)">›</button>':''}<div class="lens"></div><div class="zres"></div></div><div class="thumbs">${im.map((x,k)=>`<img class="${k==0?'cur ':''}${c0&&x.c===c0?'grp':''}" src="${esc(x.u)}" alt="" onclick="galShow(${k},true)">`).join('')}</div></div>
-  <div><h1 style="font-size:1.4rem;font-weight:600">${esc(p.name)}</h1><p><b style="font-size:1.3rem">${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</p>
+  <div>${genderTag(p)}<h1 style="font-size:1.4rem;font-weight:600;margin-top:.4rem">${esc(p.name)}</h1><p><b style="font-size:1.3rem">${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</p>
   ${(p.sizes||[]).length?`<p class="mb-1 mt-3">Talla</p>${p.sizes.map(s=>`<button class="opt" ${s.active===false||s.stock<=0?'disabled':''} onclick="pick('size','${esc(s.size)}',this)">${esc(s.size)}</button>`).join('')}`:''}
-  ${(p.colors||[]).length?`<p class="mb-1 mt-3">Color</p>${p.colors.map(c=>`<button class="opt" data-c="${esc(c.name)}" ${c.active===false||c.stock<=0?'disabled':''} onclick="pick('color','${esc(c.name)}',this)"><span class="sw-c" style="background:${esc(c.hex)};width:16px;height:16px;margin-right:.4rem"></span>${esc(c.name)}</button>`).join('')}`:''}
+  ${(p.colors||[]).length?`<p class="mb-1 mt-3">Color</p>${p.colors.map(c=>`<button class="opt" data-c="${esc(c.name)}" ${c.active===false||c.stock<=0?'disabled':''} onclick="pick('color','${esc(c.name)}',this)"><span class="sw-c" style="background:${c.hex2?`linear-gradient(90deg,${esc(c.hex)} 50%,${esc(c.hex2)} 50%)`:esc(c.hex)};width:16px;height:16px;margin-right:.4rem"></span>${esc(c.name)}</button>`).join('')}`:''}
   <button class="btn-k w-100 mt-3" onclick="addFromPage('${p.id}')">Agregar a la bolsa</button>
   <p class="mt-3" style="color:var(--g3)">${esc(p.description)}</p>
   <table class="attrs">${Object.entries(at).filter(([,v])=>v).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div></div></div>`;zoomInit();galInit();
@@ -121,3 +121,38 @@ function galInit(){
   w.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   w.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)galShow(GAL.i+(dx<0?1:-1),true)},{passive:true});
 }
+
+/* ===== v5: el texto del header se adapta a lo que hay debajo (modo cristal) ===== */
+const LUM=new Map(),lumOf=(r,g,b)=>(.299*r+.587*g+.114*b)/255;
+/* Luminosidad de cada imagen en una grilla 8x8 (con CORS; si el servidor no lo permite se ignora sin afectar la imagen) */
+function imgGrid(src){
+  if(LUM.has(src))return LUM.get(src);LUM.set(src,undefined);
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data,g=[];for(let i=0;i<d.length;i+=4)g.push(lumOf(d[i],d[i+1],d[i+2]));LUM.set(src,g);hdrTone()}catch(e){LUM.set(src,null)}};
+  im.onerror=()=>LUM.set(src,null);im.src=src;return undefined;
+}
+/* Luminosidad (0 negro … 1 blanco) del primer elemento visible debajo del punto, ignorando el header */
+function lumAt(x,y){
+  for(const el of document.elementsFromPoint(x,y)){
+    if(el.closest('.top'))continue;
+    if(el.tagName==='IMG'){const g=imgGrid(el.currentSrc||el.src);if(g){const r=el.getBoundingClientRect(),cx=Math.min(7,Math.max(0,Math.floor((x-r.left)/r.width*8))),cy=Math.min(7,Math.max(0,Math.floor((y-r.top)/r.height*8)));return g[cy*8+cx]}continue}
+    const m=getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+    if(m&&(m.length<4||+m[3]>.5))return lumOf(+m[0],+m[1],+m[2]);
+  }
+  return document.documentElement.dataset.bsTheme==='dark'?0:1;
+}
+let _ht=0;
+function hdrTone(){
+  if(_ht)return;_ht=requestAnimationFrame(()=>{_ht=0;
+    const top=$('.top');if(!top)return;
+    [$('.bar>:first-child'),$('.bar>.logo'),$('.bar>:last-child')].forEach(z=>{
+      if(!z)return;
+      if(!top.classList.contains('glass')){['--hfg','--hbg','--hsh'].forEach(k=>z.style.removeProperty(k));return}
+      const r=z.getBoundingClientRect(),y=r.top+r.height/2,L=[.15,.5,.85].map(f=>lumAt(r.left+r.width*f,y)).reduce((p,q)=>p+q)/3,dark=L<.5;
+      z.style.setProperty('--hfg',dark?'#ffffff':'#0a0a0a');z.style.setProperty('--hbg',dark?'#000000':'#ffffff');
+      z.style.setProperty('--hsh',dark?'0 1px 8px rgba(0,0,0,.5)':'0 1px 8px rgba(255,255,255,.6)');
+    });
+  });
+}
+addEventListener('scroll',hdrTone,{passive:true});addEventListener('resize',hdrTone);addEventListener('hashchange',()=>setTimeout(hdrTone,150));
+addEventListener('load',()=>setTimeout(hdrTone,300));document.addEventListener('themechange',()=>setTimeout(hdrTone,100));

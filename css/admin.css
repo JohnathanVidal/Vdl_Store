@@ -30,3 +30,14 @@
 .cimg .chd{display:flex;align-items:center;gap:.5rem}
 .cth{display:flex;gap:.4rem;flex-wrap:wrap}.cti{position:relative}.cti img{width:52px;height:68px;object-fit:cover;border-radius:4px}
 .cti .x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:.7rem;line-height:1;padding:0}
+
+.catbox{border:1px solid var(--g2);padding:.7rem;display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;border-radius:var(--r)}
+.catbox legend{float:none;width:auto;font-size:.8rem;color:var(--g3);padding:0 .3rem;margin:0}
+.seg{display:flex}.seg button{flex:1;padding:.65rem;border:1px solid var(--g2);background:var(--paper);color:var(--ink);font-weight:500}.seg .on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chiprow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;flex:1;min-width:230px}
+.ce{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--g2);border-radius:10px;padding:.35rem .6rem;background:var(--paper)}.ce.off{opacity:.7}.ce input[type=number]{width:72px}
+.ce .sw-c,.vh .sw-c{width:16px;height:16px;flex:none}
+.addc{display:inline-flex;gap:.4rem;flex-wrap:wrap;align-items:center}.addc input{min-width:170px}
+.addall{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem;background:var(--g1);border-radius:var(--r);font-size:.85rem}.addall input[type=number]{width:80px}
+.vh{display:flex;justify-content:space-between;align-items:center}.inq{font-size:.85rem;color:var(--g3)}.inq input{width:72px}
+.vcard{border:1px solid var(--g2);border-radius:10px;padding:.7rem;margin-top:.6rem;display:grid;gap:.5rem}

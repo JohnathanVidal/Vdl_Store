@@ -48,7 +48,7 @@ async function cAdd(){const n=$('#cn').value.trim();if(!n)return;await db.collec
 async function aProducts(el){
   if(A.edit!==null)return pForm(el);
   const s=await db.collection('products').orderBy('createdAt','desc').get();
-  el.innerHTML=`<button class="btn-k mb-2" onclick="A.edit='new';adminView()">+ Nuevo producto</button><input id="psq" class="w-100 mb-1" type="search" placeholder="Buscar producto por nombre (para saber si ya existe)…" oninput="pFilter(this.value)" aria-label="Buscar producto"><div id="psn" class="small mb-2" style="color:var(--g3)"></div>${s.docs.map(d=>{const p=d.data();return `<div class="row-i prow" data-n="${esc(p.name)}"><div class="th"><img src="${esc(cover(p))}" alt=""></div><div class="g"><b>${esc(p.name)}</b><small>${esc(p.category)} · ${fmt(p.price)} · stock ${p.stock??0}</small></div><div class="r"><label><input type="checkbox" ${p.active?'checked':''} onchange="pTog('${d.id}',this.checked)"> Activo</label><button class="lnk" onclick="A.edit='${d.id}';adminView()">Editar</button><button class="x" onclick="pDel('${d.id}')">✕</button></div></div>`}).join('')||'<p class="empty">Sin productos.</p>'}`;
+  el.innerHTML=`<button class="btn-k mb-2" onclick="A.edit='new';adminView()">+ Nuevo producto</button><input id="psq" class="w-100 mb-1" type="search" placeholder="Buscar producto por nombre (para saber si ya existe)…" oninput="pFilter(this.value)" aria-label="Buscar producto"><div id="psn" class="small mb-2" style="color:var(--g3)"></div>${s.docs.map(d=>{const p=d.data();return `<div class="row-i prow" data-n="${esc(p.name)}"><div class="th"><img src="${esc(cover(p))}" alt=""></div><div class="g"><b>${esc(p.name)}</b><small>${esc(catsOf(p).map(catName).join(', '))} · ${fmt(p.price)} · stock ${p.stock??0}</small></div><div class="r"><label><input type="checkbox" ${p.active?'checked':''} onchange="pTog('${d.id}',this.checked)"> Activo</label><button class="lnk" onclick="A.edit='${d.id}';adminView()">Editar</button><button class="x" onclick="pDel('${d.id}')">✕</button></div></div>`}).join('')||'<p class="empty">Sin productos.</p>'}`;
 }
 const pTog=async(id,a)=>{await db.collection('products').doc(id).update({active:a});loadData()};
 const pDel=async id=>{if(confirm('¿Eliminar producto?')){await db.collection('products').doc(id).delete();refresh()}};
@@ -63,7 +63,7 @@ async function pForm(el){
   el.innerHTML=`<button class="lnk" onclick="A.edit=null;adminView()">← Productos</button><div class="f mt-3">
   ${f('pn','Nombre',p.name)}<div id="dup"></div><label>Descripción<textarea id="pd" rows="3">${esc(p.description)}</textarea></label>
   ${f('pp','Precio',p.price,'number')}${f('po','Precio anterior (tachado)',p.oldPrice,'number')}
-  <label>Categoría<select id="pc">${S.cats.map(c=>`<option value="${c.id}" ${c.id==p.category?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+  <fieldset class="catbox"><legend>Categorías (marca todas las que apliquen)</legend>${S.cats.map(c=>`<label class="act"><input type="checkbox" name="pcat" value="${esc(c.id)}" ${catsOf(p).includes(c.id)?'checked':''}> ${esc(c.name)}${c.active?'':' (desactivada)'}</label>`).join('')}</fieldset>
   ${f('pt','Tags (separados por coma)',(p.tags||[]).join(', '))}
   <div id="vbox"></div><div id="cbox"></div>
   ${ATTRS.map(k=>f('a_'+k,k[0].toUpperCase()+k.slice(1),at[k])).join('')}
@@ -74,8 +74,10 @@ async function pForm(el){
 }
 async function pUp(i){toast('Subiendo…');try{const u=await uploadImages(i.files);$('#pi').value=($('#pi').value.trim()+'\n'+u.join('\n')).trim();toast('Imágenes listas')}catch(e){toast(e.message)}}
 async function pSave(){
-  const {variants,sizes,colors,stock}=vCollect(),attrs={};ATTRS.forEach(k=>{const v=$('#a_'+k).value.trim();if(v)attrs[k]=v});
-  const d={name:$('#pn').value.trim(),description:$('#pd').value.trim(),price:+$('#pp').value||0,oldPrice:+$('#po').value||0,category:$('#pc').value,tags:$('#pt').value.split(',').map(x=>x.trim()).filter(Boolean),sizes,colors,attrs,images:$('#pi').value.split('\n').map(x=>x.trim()).filter(u=>/^https:\/\/[^\s"'<>]+$/.test(u)),active:$('#pa').checked,featured:$('#pf').checked,variants,sizeSystem:V.sys,stock,colorImages:ciCollect()};
+  const {variants,sizes,colors,stock}=vCollect(),attrs={};
+  const categories=[...document.querySelectorAll('[name=pcat]:checked')].map(x=>x.value);if(!categories.length)return toast('Elige al menos una categoría');
+  const noCol=V.picked.filter(s=>!V.rows.some(r=>r.size===s));if(noCol.length)return toast('La talla '+noCol[0]+' no tiene color ni cantidad: agrégalos o desmárcala');ATTRS.forEach(k=>{const v=$('#a_'+k).value.trim();if(v)attrs[k]=v});
+  const d={name:$('#pn').value.trim(),description:$('#pd').value.trim(),price:+$('#pp').value||0,oldPrice:+$('#po').value||0,categories,category:categories[0],tags:$('#pt').value.split(',').map(x=>x.trim()).filter(Boolean),sizes,colors,attrs,images:$('#pi').value.split('\n').map(x=>x.trim()).filter(u=>/^https:\/\/[^\s"'<>]+$/.test(u)),active:$('#pa').checked,featured:$('#pf').checked,variants,sizeSystem:V.sys,stock,colorImages:ciCollect()};
   if(!d.name||!d.price)return toast('Nombre y precio son obligatorios');
   if(!variants.length)return toast('Elige al menos una talla y agrega sus colores y cantidades');
   if(A.edit=='new'){const same=dupFind(d.name).find(h=>h.same);if(same&&!confirm(`Ya existe «${same.p.name}» (mismo modelo). Si este producto es solo otro color, cancela y agrégalo a ese producto desde «Editar este».\n\n¿Crear de todos modos un producto nuevo?`))return}
@@ -83,32 +85,69 @@ async function pSave(){
   toast('Producto guardado');A.edit=null;refresh();
 }
 
-/* ===== Editor de tallas: tipo -> lista de tallas -> color y cantidad al lado (stock total automático) ===== */
-let V={sys:'',sizes:{}};
+/* ===== Editor de tallas y colores: dos formas de cargar (por talla / por color), colores escritos libremente ===== */
+let V={sys:'',mode:'size',rows:[],picked:[],cn:[]};   // rows = [{size,color,qty,on}] es la fuente de verdad
+const cleanC=s=>String(s||'').replace(/\//g,'-').replace(/[^\p{L}\p{N} \-+&]/gu,'').replace(/\s+/g,' ').trim().slice(0,30).replace(/^./,c=>c.toUpperCase());
+const cleanS=s=>String(s||'').replace(/[^\p{L}\p{N}.\-]/gu,'').slice(0,10);
+const sameC=(a,b)=>TXT.norm(a)===TXT.norm(b);
+/* Color escrito -> muestra visual (reconoce palabras como blanco, rojo… y combina hasta 2) */
+const LK=(()=>{const m={};Object.entries(COLORS).forEach(([k,v])=>{m[TXT.norm(k)]=v});return Object.assign(m,{blanca:'#ffffff',negra:'#000000',roja:'#d62828',amarilla:'#f4d03f',rosada:'#f4a6c0',rosa:'#f4a6c0',morada:'#7b4bb7',marron:'#6b4423',marino:'#14213d',celeste:'#87ceeb',turquesa:'#30d5c8',vinotinto:'#722f37',fucsia:'#ff00aa',lila:'#c8a2c8',crema:'#f5f0dc',mostaza:'#e1ad01',nude:'#e3bc9a'})})();
+const colorHexes=n=>{const f=[];TXT.norm(n).split(' ').forEach(w=>{if(LK[w]&&f.length<2&&!f.includes(LK[w]))f.push(LK[w])});return f.length?f:['#888888']};
+const swatchBg=n=>{const h=colorHexes(n);return h[1]?`linear-gradient(90deg,${h[0]} 50%,${h[1]} 50%)`:h[0]};
+const vKeys=()=>[...new Set([...SIZE_SYSTEMS[V.sys],...V.rows.map(r=>r.size)])];
+const vSel=s=>V.picked.includes(s)||V.rows.some(r=>r.size===s);
+const vColors=()=>{const o=[];[...V.cn,...V.rows.map(r=>r.color)].forEach(c=>{if(!o.some(x=>sameC(x,c)))o.push(c)});return o};
 function vInit(p){
-  V={sys:p.sizeSystem||'',sizes:{}};
-  (p.variants||[]).forEach(v=>{(V.sizes[v.size]??={colors:[]}).colors.push({name:v.color,qty:v.stock,on:v.active!==false})});
-  if(!p.variants?.length)(p.sizes||[]).forEach(s=>{V.sizes[s.size]={colors:[{name:'Único',qty:s.stock,on:s.active!==false}]}});
-  if(!SIZE_SYSTEMS[V.sys])V.sys=Object.keys(SIZE_SYSTEMS).find(k=>Object.keys(V.sizes).every(s=>SIZE_SYSTEMS[k].includes(s)))||Object.keys(SIZE_SYSTEMS)[0];
+  V={sys:p.sizeSystem||'',mode:'size',rows:[],picked:[],cn:[]};
+  V.rows=(p.variants||[]).map(v=>({size:cleanS(v.size),color:cleanC(v.color),qty:v.stock|0,on:v.active!==false}));
+  if(!p.variants?.length)V.rows=(p.sizes||[]).map(s=>({size:cleanS(s.size),color:'Único',qty:s.stock|0,on:s.active!==false}));
+  if(!SIZE_SYSTEMS[V.sys])V.sys=Object.keys(SIZE_SYSTEMS).find(k=>V.rows.every(r=>SIZE_SYSTEMS[k].includes(r.size)))||Object.keys(SIZE_SYSTEMS)[0];
   vRender();
 }
+const vSys=v=>{V.sys=v;vRender()};
 function vRender(){
-  const keys=[...new Set([...SIZE_SYSTEMS[V.sys],...Object.keys(V.sizes)])];
-  $('#vbox').innerHTML=`<label>1. Tipo de talla<select onchange="V.sys=this.value;vRender()">${Object.keys(SIZE_SYSTEMS).map(k=>`<option ${k==V.sys?'selected':''}>${k}</option>`).join('')}</select></label>
-  <div class="small" style="color:var(--g3)">2. Marca cada talla que tienes. Al lado escribe de qué color es y cuántas unidades hay.</div>
-  <div class="slist">${keys.map(s=>{const o=V.sizes[s];return `<div class="srow"><label class="stog"><input type="checkbox" ${o?'checked':''} onchange="vTog('${s}')"> Talla ${s}</label>${o?`<div class="sbody">${o.colors.map((c,i)=>`<div class="vr"><span class="sw-c" style="background:${COLORS[c.name]||'#888'};width:18px;height:18px"></span><select onchange="vSet('${s}',${i},'name',this.value);vRender()">${[...new Set([...Object.keys(COLORS),c.name])].map(n=>`<option ${n==c.name?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="number" min="0" value="${c.qty}" oninput="vSet('${s}',${i},'qty',this.value)" aria-label="Cantidad"><small>unid.</small><label class="act"><input type="checkbox" ${c.on?'checked':''} onchange="vSet('${s}',${i},'on',this.checked)"> Activo</label><button type="button" class="x" onclick="vDelC('${s}',${i})">✕</button></div>`).join('')}<button type="button" class="lnk" onclick="vAddC('${s}')">+ Otro color</button></div>`:''}</div>`}).join('')}</div>
+  const bs=V.mode==='size';
+  $('#vbox').innerHTML=`<label>1. Tipo de talla<select onchange="vSys(this.value)">${Object.keys(SIZE_SYSTEMS).map(k=>`<option ${k==V.sys?'selected':''}>${k}</option>`).join('')}</select></label>
+  <div class="seg"><button type="button" class="${bs?'on':''}" onclick="V.mode='size';vRender()">Cargar por talla</button><button type="button" class="${bs?'':'on'}" onclick="V.mode='color';vRender()">Cargar por color</button></div>
+  ${bs?vBySize():vByColor()}
   <div class="vtotal">Stock total: <b id="vtot"></b> unidades</div>`;vTot();ciRender();
 }
-const vTog=s=>{V.sizes[s]?delete V.sizes[s]:V.sizes[s]={colors:[{name:'Negro',qty:0,on:true}]};vRender()};
-const vAddC=s=>{V.sizes[s].colors.push({name:'Blanco',qty:0,on:true});vRender()};
-const vDelC=(s,i)=>{V.sizes[s].colors.splice(i,1);if(!V.sizes[s].colors.length)delete V.sizes[s];vRender()};
-const vSet=(s,i,k,v)=>{V.sizes[s].colors[i][k]=k=='qty'?Math.max(0,parseInt(v)||0):v;vTot()};
+/* Forma 1: talla -> escribir color -> cantidad (los colores nuevos aparecen al lado) */
+function vBySize(){
+  const ks=vKeys(),all=ks.length>0&&ks.every(vSel);
+  return `<div class="small" style="color:var(--g3)">2. Marca las tallas. Al lado de cada una escribe el color, pulsa «Agregar color» y pon la cantidad.</div>
+  <label class="act"><input type="checkbox" ${all?'checked':''} onchange="vAll(this.checked)"> <b>Todas las tallas disponibles</b></label>
+  <div class="addall"><span>Mismo color para todas las tallas marcadas:</span><input id="allc" placeholder="Ej: Blanco con rojo" maxlength="30"><input id="allq" type="number" min="0" placeholder="Cant."><button type="button" class="btn-o" onclick="vAddAll()">Agregar a todas</button></div>
+  <div class="slist">${ks.map(s=>{const sel=vSel(s);return `<div class="srow"><label class="stog"><input type="checkbox" ${sel?'checked':''} onchange="vTog('${s}')"> Talla ${s}</label>${sel?`<div class="chiprow">${V.rows.map((r,i)=>r.size!==s?'':`<div class="ce"><span class="sw-c" style="background:${swatchBg(r.color)}"></span><b>${esc(r.color)}</b><input type="number" min="0" value="${r.qty}" oninput="vSet(${i},'qty',this.value)" aria-label="Cantidad"><label class="act"><input type="checkbox" ${r.on?'checked':''} onchange="vSet(${i},'on',this.checked)"> Activo</label><button type="button" class="x" onclick="vDel(${i})" aria-label="Quitar">✕</button></div>`).join('')}<span class="addc"><input id="nc_${s}" placeholder="Escribe un color" maxlength="30" onkeydown="if(event.key==='Enter'){event.preventDefault();vAdd('${s}')}"><button type="button" class="btn-o" onclick="vAdd('${s}')">Agregar color</button></span></div>`:''}</div>`}).join('')}</div>`;
+}
+/* Forma 2: escribir color -> elegir qué tallas hay y cuántas */
+function vByColor(){
+  const cs=vColors(),ks=vKeys();
+  return `<div class="small" style="color:var(--g3)">2. Escribe un color y agrégalo. Luego elige para ese color las tallas que hay y sus cantidades.</div>
+  <div class="addc"><input id="ncol" placeholder="Ej: Blanco con negro" maxlength="30" onkeydown="if(event.key==='Enter'){event.preventDefault();vAddCol()}"><button type="button" class="btn-o" onclick="vAddCol()">Agregar color</button></div>
+  ${cs.map((c,ci)=>{const mine=V.rows.map((r,i)=>[r,i]).filter(([r])=>sameC(r.color,c)),allOn=ks.length>0&&ks.every(s=>mine.some(([r])=>r.size===s));
+    return `<div class="vcard"><div class="vh"><b><span class="sw-c" style="background:${swatchBg(c)}"></span> ${esc(c)}</b><button type="button" class="x" onclick="vDelCol(${ci})">Quitar color ✕</button></div>
+    <div><label class="act" style="display:inline-flex"><input type="checkbox" ${allOn?'checked':''} onchange="vAllCol(${ci},this.checked)"> <b>Todas las tallas</b></label> <span class="inq">· Cantidad para todas: <input type="number" min="0" id="q_${ci}" placeholder="0" onchange="vQtyAll(${ci},this.value)"></span></div>
+    <div class="chiprow">${ks.map(s=>{const m=mine.find(([r])=>r.size===s);return m?`<div class="ce"><label class="act"><input type="checkbox" checked onchange="vTogB(${ci},'${s}')"> <b>${s}</b></label><input type="number" min="0" value="${m[0].qty}" oninput="vSet(${m[1]},'qty',this.value)" aria-label="Cantidad"><label class="act"><input type="checkbox" ${m[0].on?'checked':''} onchange="vSet(${m[1]},'on',this.checked)"> Activo</label></div>`:`<div class="ce off"><label class="act"><input type="checkbox" onchange="vTogB(${ci},'${s}')"> ${s}</label></div>`}).join('')}</div></div>`}).join('')}`;
+}
+function vPush(size,color,qty){color=cleanC(color);if(!color)return false;if(V.rows.some(r=>r.size===size&&sameC(r.color,color)))return false;V.rows.push({size,color,qty:Math.max(0,parseInt(qty)||0),on:true});return true}
+function vTog(s){if(vSel(s)){V.rows=V.rows.filter(r=>r.size!==s);V.picked=V.picked.filter(x=>x!==s)}else V.picked.push(s);vRender()}
+function vAll(on){if(!on&&V.rows.length&&!confirm('¿Quitar todas las tallas con sus colores y cantidades?'))return vRender();if(on)V.picked=vKeys().slice();else{V.picked=[];V.rows=[]}vRender()}
+function vAdd(s){const c=cleanC($('#nc_'+s).value);if(!c)return toast('Escribe el color');if(!vPush(s,c,0))toast('Esa talla ya tiene ese color');vRender();setTimeout(()=>$('#nc_'+s)?.focus(),0)}
+function vAddAll(){const c=cleanC($('#allc').value),q=$('#allq').value,sel=vKeys().filter(vSel);if(!c)return toast('Escribe el color');if(!sel.length)return toast('Marca primero las tallas');sel.forEach(s=>vPush(s,c,q));vRender()}
+const vSet=(i,k,v)=>{V.rows[i][k]=k==='qty'?Math.max(0,parseInt(v)||0):v;vTot()};
+const vDel=i=>{V.rows.splice(i,1);vRender()};
+function vAddCol(){const c=cleanC($('#ncol').value);if(!c)return toast('Escribe el color');if(vColors().some(x=>sameC(x,c)))return toast('Ese color ya está agregado');V.cn.push(c);vRender();setTimeout(()=>$('#ncol')?.focus(),0)}
+function vTogB(ci,s){const c=vColors()[ci],i=V.rows.findIndex(r=>r.size===s&&sameC(r.color,c));if(i>=0)V.rows.splice(i,1);else vPush(s,c,0);vRender()}
+function vAllCol(ci,on){const c=vColors()[ci],q=$('#q_'+ci)?.value;if(!V.cn.some(x=>sameC(x,c)))V.cn.push(c);if(on)vKeys().forEach(s=>vPush(s,c,q));else V.rows=V.rows.filter(r=>!sameC(r.color,c));vRender()}
+const vQtyAll=(ci,v)=>{const c=vColors()[ci];V.rows.forEach(r=>{if(sameC(r.color,c))r.qty=Math.max(0,parseInt(v)||0)});vRender()};
+function vDelCol(ci){const c=vColors()[ci];V.rows=V.rows.filter(r=>!sameC(r.color,c));V.cn=V.cn.filter(x=>!sameC(x,c));vRender()}
 const vTot=()=>{$('#vtot').textContent=vCollect().stock};
-/* variants = fuente de verdad (talla+color+stock); sizes/colors se derivan para filtros y vitrina */
+/* variants = fuente de verdad (talla+color+stock); sizes/colors se derivan para filtros y vitrina. Stock total automático */
 function vCollect(){
-  const variants=[],sizes=[],colors=[];
-  Object.entries(V.sizes).forEach(([s,o])=>o.colors.forEach(c=>variants.push({size:s,color:c.name,hex:COLORS[c.name]||'#888888',stock:c.qty,active:c.on})));
-  variants.forEach(v=>{let a=sizes.find(x=>x.size==v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name==v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
+  const order=vKeys(),variants=V.rows.filter(r=>r.size&&r.color).map(r=>{const h=colorHexes(r.color);return{size:r.size,color:r.color,hex:h[0],hex2:h[1]||'',stock:r.qty,active:r.on}}),sizes=[],colors=[];
+  variants.forEach(v=>{let a=sizes.find(x=>x.size===v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name===v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,hex2:v.hex2,stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
+  sizes.sort((a,b)=>order.indexOf(a.size)-order.indexOf(b.size));
   return {variants,sizes,colors,stock:variants.reduce((t,v)=>t+(v.active?v.stock:0),0)};
 }
 
@@ -133,13 +172,13 @@ function pFilter(q){
 /* ===== v3: imágenes independientes por color ===== */
 let CIMG={};
 const ciHttps=u=>/^https:\/\/[^\s"'<>]+$/.test(u);
-const ciNames=()=>[...new Set(Object.values(V.sizes).flatMap(o=>o.colors.map(c=>c.name)))];
+const ciNames=()=>[...new Set(V.rows.map(r=>r.color))];
 const ciLoad=p=>{CIMG={};(p.colorImages||[]).forEach(g=>{CIMG[g.color]=[...(g.images||[])]})};
 const ciCollect=()=>ciNames().map(n=>({color:n,images:(CIMG[n]||[]).map(u=>u.trim()).filter(ciHttps).slice(0,10)})).filter(g=>g.images.length);
 const ciThumbs=i=>(CIMG[ciNames()[i]]||[]).filter(ciHttps).map((u,k)=>`<span class="cti"><img src="${esc(u)}" alt=""><button type="button" class="x" onclick="ciDel(${i},${k})" aria-label="Quitar imagen">✕</button></span>`).join('');
 function ciRender(){
   const el=$('#cbox');if(!el)return;const ns=ciNames();
-  el.innerHTML=`<div class="small" style="color:var(--g3)">3. Imágenes por color (opcional). Al elegir un color en la tienda se mostrarán sus fotos, y al deslizar a una foto se selecciona su color.</div>`+(ns.length?ns.map((n,i)=>`<div class="cimg"><div class="chd"><span class="sw-c" style="background:${COLORS[n]||'#888'};width:18px;height:18px"></span><b>${esc(n)}</b></div><textarea rows="2" placeholder="Una URL https por línea" oninput="ciSet(${i},this.value)" onchange="$('#cth${i}').innerHTML=ciThumbs(${i})">${esc((CIMG[n]||[]).join('\n'))}</textarea><div class="cth" id="cth${i}">${ciThumbs(i)}</div><label class="cup">Subir imágenes de este color<input type="file" accept="image/*" multiple onchange="ciUpload(${i},this)"></label></div>`).join(''):'<p class="small">Agrega tallas y colores arriba para poder asignarles imágenes.</p>');
+  el.innerHTML=`<div class="small" style="color:var(--g3)">3. Imágenes por color (opcional). Al elegir un color en la tienda se mostrarán sus fotos, y al deslizar a una foto se selecciona su color.</div>`+(ns.length?ns.map((n,i)=>`<div class="cimg"><div class="chd"><span class="sw-c" style="background:${swatchBg(n)};width:18px;height:18px"></span><b>${esc(n)}</b></div><textarea rows="2" placeholder="Una URL https por línea" oninput="ciSet(${i},this.value)" onchange="$('#cth${i}').innerHTML=ciThumbs(${i})">${esc((CIMG[n]||[]).join('\n'))}</textarea><div class="cth" id="cth${i}">${ciThumbs(i)}</div><label class="cup">Subir imágenes de este color<input type="file" accept="image/*" multiple onchange="ciUpload(${i},this)"></label></div>`).join(''):'<p class="small">Agrega tallas y colores arriba para poder asignarles imágenes.</p>');
 }
 const ciSet=(i,t)=>{CIMG[ciNames()[i]]=t.split('\n').map(x=>x.trim()).filter(Boolean)};
 const ciDel=(i,k)=>{const n=ciNames()[i];CIMG[n].splice(k,1);ciRender()};
