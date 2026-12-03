@@ -14,7 +14,7 @@ function renderChrome(){
   $('#cBadge').textContent=S.cart.reduce((a,i)=>a+i.qty,0);
   $('#uBtn').textContent=S.user?(S.user.displayName||'').split(' ')[0]:'Ingresar';
   $('#uBtn').onclick=S.user?()=>{location.hash=S.role=='admin'?'#/admin':'#/cart'}:login;
-  $('#menuBody').innerHTML=`<a class="d-block py-2" data-bs-dismiss="offcanvas" href="#/c/all">Todo el catálogo</a>${activeCats().map(c=>`<a class="d-block py-2" data-bs-dismiss="offcanvas" href="#/c/${c.id}">${esc(c.name)}</a>`).join('')}<hr>${S.role=='admin'?'<a class="d-block py-2" data-bs-dismiss="offcanvas" href="#/admin">Panel de administración</a>':''}${S.user?'<button class="lnk" onclick="logout()">Cerrar sesión</button>':'<button class="lnk" onclick="login()">Ingresar con Google</button>'}`;
+  $('#menuBody').innerHTML=`<a class="d-block py-2" onclick="menuClose()" href="#/c/all">Todo el catálogo</a>${activeCats().map(c=>`<a class="d-block py-2" onclick="menuClose()" href="#/c/${c.id}">${esc(c.name)}</a>`).join('')}<hr>${S.role=='admin'?'<a class="d-block py-2" onclick="menuClose()" href="#/admin">Panel de administración</a>':''}${S.user?'<button class="lnk" onclick="logout()">Cerrar sesión</button>':'<button class="lnk" onclick="login()">Ingresar con Google</button>'}`;
 }
 function home(){
   const v=visible(),byDate=[...v].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)),best=[...v].sort((a,b)=>(b.sold||0)-(a.sold||0));
@@ -37,20 +37,21 @@ function catalog(id='all'){
 }
 function product(id){
   const p=S.prods.find(x=>x.id==id);if(!p){$('#view').innerHTML='<p class="empty">Producto no disponible.</p>';return}
-  SEL.size=SEL.color='';const im=p.images||[],at=p.attrs||{};
-  $('#view').innerHTML=`<div class="wrap"><div class="gal"><div><img class="main" id="mainImg" src="${esc(im[0]||'')}" alt=""><div class="thumbs">${im.map(u=>`<img src="${esc(u)}" alt="" onclick="$('#mainImg').src=this.src">`).join('')}</div></div>
+  CUR=p;SEL.size=SEL.color='';const im=p.images||[],at=p.attrs||{};
+  $('#view').innerHTML=`<div class="wrap"><div class="gal"><div><div class="zwrap"><img class="main" id="mainImg" src="${esc(im[0]||'')}" alt=""><div class="lens"></div><div class="zres"></div></div><div class="thumbs">${im.map(u=>`<img src="${esc(u)}" alt="" onclick="$('#mainImg').src=this.src">`).join('')}</div></div>
   <div><h1 style="font-size:1.4rem;font-weight:600">${esc(p.name)}</h1><p><b style="font-size:1.3rem">${fmt(p.price)}</b>${p.oldPrice>p.price?`<s class="old">${fmt(p.oldPrice)}</s>`:''}</p>
   ${(p.sizes||[]).length?`<p class="mb-1 mt-3">Talla</p>${p.sizes.map(s=>`<button class="opt" ${s.active===false||s.stock<=0?'disabled':''} onclick="pick('size','${esc(s.size)}',this)">${esc(s.size)}</button>`).join('')}`:''}
-  ${(p.colors||[]).length?`<p class="mb-1 mt-3">Color</p>${p.colors.map(c=>`<button class="opt" ${c.active===false||c.stock<=0?'disabled':''} onclick="pick('color','${esc(c.name)}',this)"><span class="sw-c" style="background:${esc(c.hex)};width:16px;height:16px;margin-right:.4rem"></span>${esc(c.name)}</button>`).join('')}`:''}
+  ${(p.colors||[]).length?`<p class="mb-1 mt-3">Color</p>${p.colors.map(c=>`<button class="opt" data-c="${esc(c.name)}" ${c.active===false||c.stock<=0?'disabled':''} onclick="pick('color','${esc(c.name)}',this)"><span class="sw-c" style="background:${esc(c.hex)};width:16px;height:16px;margin-right:.4rem"></span>${esc(c.name)}</button>`).join('')}`:''}
   <button class="btn-k w-100 mt-3" onclick="addFromPage('${p.id}')">Agregar a la bolsa</button>
-  <p class="mt-3" style="color:#444">${esc(p.description)}</p>
-  <table class="attrs">${Object.entries(at).filter(([,v])=>v).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div></div></div>`;
+  <p class="mt-3" style="color:var(--g3)">${esc(p.description)}</p>
+  <table class="attrs">${Object.entries(at).filter(([,v])=>v).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div></div></div>`;zoomInit();
 }
-function pick(k,v,b){SEL[k]=v;b.parentNode.querySelectorAll('.opt').forEach(x=>{if(x.getAttribute('onclick').startsWith("pick('"+k))x.classList.remove('on')});b.classList.add('on')}
+function pick(k,v,b){SEL[k]=v;b.parentNode.querySelectorAll('.opt').forEach(x=>{if(x.getAttribute('onclick').startsWith("pick('"+k))x.classList.remove('on')});b.classList.add('on');if(k=='size')colorAvail()}
 function addFromPage(id){
   const p=S.prods.find(x=>x.id==id);
   if((p.sizes||[]).length&&!SEL.size)return toast('Elige una talla');
   if((p.colors||[]).length&&!SEL.color)return toast('Elige un color');
+  const vs=p.variants||[];if(vs.length&&!vs.some(v=>v.size==SEL.size&&v.color==SEL.color&&v.active&&v.stock>0))return toast('Esa combinación no está disponible');
   addCart({id:p.id,name:p.name,img:p.images?.[0]||'',price:p.price,category:p.category,size:SEL.size,color:SEL.color,qty:1});
 }
 function route(){
@@ -59,3 +60,20 @@ function route(){
 }
 addEventListener('hashchange',route);
 loadData().then(()=>{S.ready=true;renderChrome();saveCart();route()}).catch(e=>{$('#view').innerHTML='<p class="empty">No se pudo cargar la tienda ('+esc(e.code||e.message)+'). Revisa las reglas de Firestore y abre la página desde http://localhost o tu hosting.</p>'});
+
+/* ===== v2 ===== */
+let CUR;
+const menuClose=()=>bootstrap.Offcanvas.getInstance('#menu')?.hide();
+/* Header: blanco arriba, "liquid glass" al hacer scroll */
+addEventListener('scroll',()=>$('.top').classList.toggle('glass',scrollY>20),{passive:true});
+/* Con variantes (talla+color), solo se habilitan los colores que existen en la talla elegida */
+function colorAvail(){const vs=CUR.variants||[];if(!vs.length)return;document.querySelectorAll('[data-c]').forEach(b=>{const ok=vs.some(v=>v.size==SEL.size&&v.color==b.dataset.c&&v.active&&v.stock>0);b.disabled=!ok;if(!ok&&b.classList.contains('on')){b.classList.remove('on');SEL.color=''}})}
+/* Lupa tipo AliExpress (solo PC con mouse) */
+function zoomInit(){
+  const w=$('.zwrap'),img=$('#mainImg');if(!w||!matchMedia('(hover:hover) and (min-width:992px)').matches)return;
+  const lens=$('.lens'),res=$('.zres'),Z=2.5;
+  w.onmouseenter=()=>{res.style.width=w.offsetWidth+'px';res.style.height=w.offsetHeight+'px';res.style.backgroundImage=`url("${img.src}")`;res.style.backgroundSize=`${w.offsetWidth*Z}px ${w.offsetHeight*Z}px`;lens.style.display=res.style.display='block'};
+  w.onmouseleave=()=>{lens.style.display=res.style.display='none'};
+  w.onmousemove=e=>{const r=w.getBoundingClientRect(),lw=r.width/Z,lh=r.height/Z,x=Math.min(Math.max(e.clientX-r.left-lw/2,0),r.width-lw),y=Math.min(Math.max(e.clientY-r.top-lh/2,0),r.height-lh);
+    Object.assign(lens.style,{width:lw+'px',height:lh+'px',left:x+'px',top:y+'px'});res.style.backgroundPosition=`-${x*Z}px -${y*Z}px`};
+}

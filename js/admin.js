@@ -64,20 +64,48 @@ async function pForm(el){
   ${f('pp','Precio',p.price,'number')}${f('po','Precio anterior (tachado)',p.oldPrice,'number')}
   <label>Categoría<select id="pc">${S.cats.map(c=>`<option value="${c.id}" ${c.id==p.category?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
   ${f('pt','Tags (separados por coma)',(p.tags||[]).join(', '))}
-  <label>Tallas — formato: S:10, M:5, L:3:off<input id="ps" value="${esc(vStr(p.sizes))}"></label>
-  <label>Colores — formato: Negro:#000000:5, Blanco:#ffffff:3:off<input id="pk" value="${esc(vStr(p.colors,1))}"></label>
-  ${f('pst','Stock total (si no hay tallas)',p.stock,'number')}
+  <div id="vbox"></div>
   ${ATTRS.map(k=>f('a_'+k,k[0].toUpperCase()+k.slice(1),at[k])).join('')}
   <label>Imágenes (una URL por línea)<textarea id="pi" rows="4">${esc((p.images||[]).join('\n'))}</textarea></label>
   <label>Subir imágenes a Cloudinary<input type="file" accept="image/*" multiple onchange="pUp(this)"></label>
   <label><span><input type="checkbox" id="pa" ${p.active?'checked':''}> Activo</span></label><label><span><input type="checkbox" id="pf" ${p.featured?'checked':''}> Destacado</span></label>
-  <button class="btn-k" onclick="pSave()">Guardar producto</button></div>`;
+  <button class="btn-k" onclick="pSave()">Guardar producto</button></div>`;vInit(p);
 }
 async function pUp(i){toast('Subiendo…');try{const u=await uploadImages(i.files);$('#pi').value=($('#pi').value.trim()+'\n'+u.join('\n')).trim();toast('Imágenes listas')}catch(e){toast(e.message)}}
 async function pSave(){
-  const sizes=vParse($('#ps').value),colors=vParse($('#pk').value,1),attrs={};ATTRS.forEach(k=>{const v=$('#a_'+k).value.trim();if(v)attrs[k]=v});
-  const d={name:$('#pn').value.trim(),description:$('#pd').value.trim(),price:+$('#pp').value||0,oldPrice:+$('#po').value||0,category:$('#pc').value,tags:$('#pt').value.split(',').map(x=>x.trim()).filter(Boolean),sizes,colors,attrs,images:$('#pi').value.split('\n').map(x=>x.trim()).filter(Boolean),active:$('#pa').checked,featured:$('#pf').checked,stock:sizes.length?sizes.reduce((a,s)=>a+s.stock,0):+$('#pst').value||0};
+  const {variants,sizes,colors,stock}=vCollect(),attrs={};ATTRS.forEach(k=>{const v=$('#a_'+k).value.trim();if(v)attrs[k]=v});
+  const d={name:$('#pn').value.trim(),description:$('#pd').value.trim(),price:+$('#pp').value||0,oldPrice:+$('#po').value||0,category:$('#pc').value,tags:$('#pt').value.split(',').map(x=>x.trim()).filter(Boolean),sizes,colors,attrs,images:$('#pi').value.split('\n').map(x=>x.trim()).filter(u=>/^https:\/\/[^\s"'<>]+$/.test(u)),active:$('#pa').checked,featured:$('#pf').checked,variants,sizeSystem:V.sys,stock};
   if(!d.name||!d.price)return toast('Nombre y precio son obligatorios');
+  if(!variants.length)return toast('Elige al menos una talla y agrega sus colores y cantidades');
   if(A.edit=='new')await db.collection('products').add({...d,sold:0,createdAt:TS()});else await db.collection('products').doc(A.edit).update(d);
   toast('Producto guardado');A.edit=null;refresh();
+}
+
+/* ===== Editor de tallas + colores + cantidad (stock total automático) ===== */
+let V={sys:'',sizes:{}};
+function vInit(p){
+  V={sys:p.sizeSystem||'',sizes:{}};
+  (p.variants||[]).forEach(v=>{(V.sizes[v.size]??={colors:[]}).colors.push({name:v.color,qty:v.stock,on:v.active!==false})});
+  if(!p.variants?.length)(p.sizes||[]).forEach(s=>{V.sizes[s.size]={colors:[{name:'Único',qty:s.stock,on:s.active!==false}]}});
+  if(!SIZE_SYSTEMS[V.sys])V.sys=Object.keys(SIZE_SYSTEMS).find(k=>Object.keys(V.sizes).every(s=>SIZE_SYSTEMS[k].includes(s)))||Object.keys(SIZE_SYSTEMS)[0];
+  vRender();
+}
+function vRender(){
+  const keys=[...new Set([...SIZE_SYSTEMS[V.sys],...Object.keys(V.sizes)])];
+  $('#vbox').innerHTML=`<label>Tipo de talla<select onchange="V.sys=this.value;vRender()">${Object.keys(SIZE_SYSTEMS).map(k=>`<option ${k==V.sys?'selected':''}>${k}</option>`).join('')}</select></label>
+  <div class="small text-secondary">Toca las tallas que tienes disponibles:</div><div class="chipsz">${keys.map(s=>`<button type="button" class="${V.sizes[s]?'on':''}" onclick="vTog('${s}')">${s}</button>`).join('')}</div>
+  ${Object.keys(V.sizes).map(s=>`<div class="vcard"><b>Talla ${s}</b>${V.sizes[s].colors.map((c,i)=>`<div class="vr"><select onchange="vSet('${s}',${i},'name',this.value)">${[...new Set([...Object.keys(COLORS),c.name])].map(n=>`<option ${n==c.name?'selected':''}>${esc(n)}</option>`).join('')}</select><input type="number" min="0" value="${c.qty}" oninput="vSet('${s}',${i},'qty',this.value)"><small>unidades</small><label class="flex-row"><input type="checkbox" ${c.on?'checked':''} onchange="vSet('${s}',${i},'on',this.checked)"> Activo</label><button type="button" class="x" onclick="vDelC('${s}',${i})">✕</button></div>`).join('')}<button type="button" class="lnk mt-2" onclick="vAddC('${s}')">+ Agregar otro color</button></div>`).join('')}
+  <div>Stock total: <b id="vtot"></b></div>`;vTot();
+}
+const vTog=s=>{V.sizes[s]?delete V.sizes[s]:V.sizes[s]={colors:[{name:'Negro',qty:0,on:true}]};vRender()};
+const vAddC=s=>{V.sizes[s].colors.push({name:'Blanco',qty:0,on:true});vRender()};
+const vDelC=(s,i)=>{V.sizes[s].colors.splice(i,1);if(!V.sizes[s].colors.length)delete V.sizes[s];vRender()};
+const vSet=(s,i,k,v)=>{V.sizes[s].colors[i][k]=k=='qty'?Math.max(0,parseInt(v)||0):v;vTot()};
+const vTot=()=>{$('#vtot').textContent=vCollect().stock};
+/* variants = fuente de verdad (talla+color+stock); sizes/colors se derivan para filtros y vitrina */
+function vCollect(){
+  const variants=[],sizes=[],colors=[];
+  Object.entries(V.sizes).forEach(([s,o])=>o.colors.forEach(c=>variants.push({size:s,color:c.name,hex:COLORS[c.name]||'#888888',stock:c.qty,active:c.on})));
+  variants.forEach(v=>{let a=sizes.find(x=>x.size==v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name==v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
+  return {variants,sizes,colors,stock:variants.reduce((t,v)=>t+(v.active?v.stock:0),0)};
 }

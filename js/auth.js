@@ -14,5 +14,8 @@ async function ensureUser(u){
 auth.onAuthStateChanged(async u=>{
   S.user=u;S.role=null;
   try{if(u)S.role=await ensureUser(u)}catch(e){toast('Error de sesión: '+e.code)}
-  if(S.ready){renderChrome();route()}
+  bump();if(S.ready){renderChrome();route()}
 });
+/* El admin cierra sesión solo tras 30 min sin actividad */
+let _idle;const bump=()=>{clearTimeout(_idle);if(S.role=='admin')_idle=setTimeout(()=>{toast('Sesión cerrada por inactividad');logout()},18e5)};
+['click','keydown','scroll','touchstart'].forEach(e=>addEventListener(e,bump,{passive:true}));

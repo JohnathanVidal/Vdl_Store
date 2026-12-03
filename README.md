@@ -20,3 +20,18 @@ Catálogo de moda mobile-first (blanco/negro) con Firebase (Auth Google + Firest
 
 ## Despliegue
 Firebase Hosting (`firebase init hosting`, public = esta carpeta, `firebase deploy`), Netlify o Vercel: es 100% estático.
+
+## Novedades v2
+Footer con redes, editor de tallas/colores/cantidad (stock automático), menú móvil corregido, cards con elevación, lupa de zoom en PC, header *liquid glass* (solo CSS), modo claro/oscuro y refuerzo de seguridad.
+
+## Seguridad
+**Ya incluido:** reglas de Firestore con denegación por defecto y validación de datos; el rol admin no se puede auto-asignar tras el primer login; los pedidos se registran con precios releídos de Firestore (el carrito local no es confiable); CSP, HSTS, anti-clickjacking y demás cabeceras (`firebase.json`); escape de HTML en todo dato dinámico; subida de imágenes limitada a JPG/PNG/WEBP ≤ 5 MB; URLs de imagen solo `https`; cierre de sesión del admin tras 30 min inactivo; enlaces externos con `noopener noreferrer`.
+
+**Debes hacer tú (5 min):**
+1. Google Cloud Console → Credenciales → tu API key → **restringir por referente HTTP** a tu dominio.
+2. Firebase → **App Check** (reCAPTCHA) y activarlo para Firestore.
+3. Cloudinary → preset `vdl_store_products`: limitar formatos, tamaño máx. y carpeta fija.
+4. Activa **verificación en 2 pasos** en la cuenta Google del admin.
+5. Despliega con `firebase deploy` (así se aplican las cabeceras).
+
+Nota honesta: en una web estática no existe "seguridad militar"; la protección real está en las reglas de Firestore, y la `apiKey` de Firebase es pública por diseño. Si tras desplegar el login con Google falla, revisa la consola del navegador: puede requerir ajustar la CSP.
