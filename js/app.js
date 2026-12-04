@@ -18,7 +18,7 @@ function renderChrome(){
 }
 function home(){
   const v=visible(),byDate=[...v].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)),best=[...v].sort((a,b)=>(b.sold||0)-(a.sold||0));
-  $('#view').innerHTML=`<section class="hero"><div class="wrap"><h1>Nueva<br>temporada</h1><p>Prendas esenciales, cortes limpios y precios claros. Pide por WhatsApp en minutos.</p><a class="btn-k" href="#/c/all">Ver catálogo</a></div></section>${chips('')}<div class="wrap pt-0">${shelf('Destacados',v.filter(p=>p.featured))}${shelf('Nuevos',byDate)}${shelf('Más vendidos',best.filter(p=>p.sold))}${v.length?'':'<p class="empty">Aún no hay productos. El administrador puede cargarlos desde el panel.</p>'}</div>`;
+  $('#view').innerHTML=`<section class="hero"><div class="wrap"><h1>Temporada<br>Navideña</h1><p>Prendas esenciales, cortes limpios y precios claros. Pide por WhatsApp en minutos.</p><a class="btn-k" href="#/c/all">Ver catálogo</a></div></section>${chips('')}<div class="wrap pt-0">${shelf('Destacados',v.filter(p=>p.featured))}${shelf('Nuevos',byDate)}${shelf('Más vendidos',best.filter(p=>p.sold))}${v.length?'':'<p class="empty">Aún no hay productos. El administrador puede cargarlos desde el panel.</p>'}</div>`;
 }
 function catalog(id='all'){
   let a=visible().filter(p=>id=='all'||catsOf(p).includes(id));
