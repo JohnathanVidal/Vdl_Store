@@ -91,9 +91,19 @@ const cleanC=s=>String(s||'').replace(/\//g,'-').replace(/[^\p{L}\p{N} \-+&]/gu,
 const cleanS=s=>String(s||'').replace(/[^\p{L}\p{N}.\-]/gu,'').slice(0,10);
 const sameC=(a,b)=>TXT.norm(a)===TXT.norm(b);
 /* Color escrito -> muestra visual (reconoce palabras como blanco, rojo… y combina hasta 2) */
-const LK=(()=>{const m={};Object.entries(COLORS).forEach(([k,v])=>{m[TXT.norm(k)]=v});return Object.assign(m,{blanca:'#ffffff',negra:'#000000',roja:'#d62828',amarilla:'#f4d03f',rosada:'#f4a6c0',rosa:'#f4a6c0',morada:'#7b4bb7',marron:'#6b4423',marino:'#14213d',celeste:'#87ceeb',turquesa:'#30d5c8',vinotinto:'#722f37',fucsia:'#ff00aa',lila:'#c8a2c8',crema:'#f5f0dc',mostaza:'#e1ad01',nude:'#e3bc9a'})})();
-const colorHexes=n=>{const f=[];TXT.norm(n).split(' ').forEach(w=>{if(LK[w]&&f.length<2&&!f.includes(LK[w]))f.push(LK[w])});return f.length?f:['#888888']};
-const swatchBg=n=>{const h=colorHexes(n);return h[1]?`linear-gradient(90deg,${h[0]} 50%,${h[1]} 50%)`:h[0]};
+const LK=(()=>{const m={};Object.entries(COLORS).forEach(([k,v])=>{m[TXT.norm(k)]=v});
+Object.entries({blanca:'#ffffff',negra:'#000000',roja:'#d62828',amarilla:'#f4d03f',rosada:'#f4a6c0',morada:'#7b4bb7',marron:'#6b4423',gris:'#808080',grises:'#808080',white:'#ffffff',black:'#000000',red:'#d62828',blue:'#1f4fd8',green:'#2e8b57',pink:'#f4a6c0',gray:'#808080',grey:'#808080',yellow:'#f4d03f',orange:'#f28c28',purple:'#7b4bb7',brown:'#6b4423',gold:'#d4af37',silver:'#c0c0c0',mint:'#98e8c1',lime:'#a4e32b',olive:'#6b7d2b',coral:'#ff7f6e',lemon:'#fff44f',wine:'#722f37',sky:'#87ceeb',violet:'#8f5bd6',lilac:'#c8a2c8',mustard:'#e1ad01',camel:'#c19a6b',ivory:'#fffff0',cafe:'#6b4423',vinotinto:'#722f37',neon:'#39ff14'}).forEach(([k,v])=>{if(!m[k])m[k]=v});return m})();
+const LKW=new Set(Object.keys(LK).flatMap(k=>k.split(' ')));
+const LKM={claro:.35,clara:.35,pastel:.35,oscuro:-.35,oscura:-.35,fuerte:-.15};
+const LKX=new Set(['y','e','con','de','del','la','el','tipo','tono','color','colores','mas','con','en','a']);
+const mixHex=(h,t)=>{const n=parseInt(h.slice(1),16),f=t<0?0:255,k=Math.abs(t);return'#'+[16,8,0].map(s=>Math.round(((n>>s&255)*(1-k)+f*k)).toString(16).padStart(2,'0')).join('')};
+const lkWord=w=>LKW.has(w)||LKM[w]!=null||LKX.has(w)?w:[w.replace(/(es|s)$/,''),w.replace(/as$/,'o'),w.replace(/a$/,'o'),w.replace(/os$/,'o'),w.replace(/a$/,'e')].find(c=>c&&(LKW.has(c)||LKM[c]!=null))||w;
+const colorHexes=n=>{const t=TXT.norm(n).split(' ').filter(Boolean).map(lkWord),f=[];
+for(let i=0;i<t.length&&f.length<4;){let v=null,l=0;for(let k=Math.min(3,t.length-i);k>0;k--){const x=LK[t.slice(i,i+k).join(' ')];if(x){v=x;l=k;break}}
+if(!v){const w=t[i];if(LKM[w]!=null&&f.length){f[f.length-1]=mixHex(f[f.length-1],LKM[w])}i++;continue}
+i+=l;(Array.isArray(v)?v:[v]).forEach(h=>{if(f.length<4&&!f.includes(h))f.push(h)})}
+return f.length?f:['#888888']};
+const swatchBg=n=>swGrad(colorHexes(n));
 const vKeys=()=>[...new Set([...SIZE_SYSTEMS[V.sys],...V.rows.map(r=>r.size)])];
 const vSel=s=>V.picked.includes(s)||V.rows.some(r=>r.size===s);
 const vColors=()=>{const o=[];[...V.cn,...V.rows.map(r=>r.color)].forEach(c=>{if(!o.some(x=>sameC(x,c)))o.push(c)});return o};
@@ -146,8 +156,8 @@ function vDelCol(ci){const c=vColors()[ci];V.rows=V.rows.filter(r=>!sameC(r.colo
 const vTot=()=>{$('#vtot').textContent=vCollect().stock};
 /* variants = fuente de verdad (talla+color+stock); sizes/colors se derivan para filtros y vitrina. Stock total automático */
 function vCollect(){
-  const order=vKeys(),variants=V.rows.filter(r=>r.size&&r.color).map(r=>{const h=colorHexes(r.color);return{size:r.size,color:r.color,hex:h[0],hex2:h[1]||'',stock:r.qty,active:r.on}}),sizes=[],colors=[];
-  variants.forEach(v=>{let a=sizes.find(x=>x.size===v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name===v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,hex2:v.hex2,gender:V.cg[v.color]||'',stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
+  const order=vKeys(),variants=V.rows.filter(r=>r.size&&r.color).map(r=>{const h=colorHexes(r.color);return{size:r.size,color:r.color,hex:h[0],hex2:h[1]||'',hex3:h[2]||'',hex4:h[3]||'',stock:r.qty,active:r.on}}),sizes=[],colors=[];
+  variants.forEach(v=>{let a=sizes.find(x=>x.size===v.size);if(!a)sizes.push(a={size:v.size,stock:0,active:false});let b=colors.find(x=>x.name===v.color);if(!b)colors.push(b={name:v.color,hex:v.hex,hex2:v.hex2,hex3:v.hex3,hex4:v.hex4,gender:V.cg[v.color]||'',stock:0,active:false});if(v.active){a.stock+=v.stock;b.stock+=v.stock;a.active=b.active=true}});
   sizes.sort((a,b)=>order.indexOf(a.size)-order.indexOf(b.size));
   return {variants,sizes,colors,stock:variants.reduce((t,v)=>t+(v.active?v.stock:0),0)};
 }

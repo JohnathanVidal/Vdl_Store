@@ -1071,3 +1071,358 @@ h2.sec {
     line-height: 1;
     z-index: 1
 }
+
+/* ===== v7: layout estable con muchas variantes (móvil) ===== */
+html,body {
+    max-width: 100%;
+    overflow-x: clip
+}
+
+.top {
+    max-width: 100vw
+}
+
+.bar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    min-width: 0
+}
+
+.bar>:last-child {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0
+}
+
+.ib {
+    flex: 0 0 auto
+}
+
+.logo {
+    min-width: 0
+}
+
+@media(max-width:575.98px) {
+    .bar {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding: 0 .3rem
+    }
+
+    .bar>.logo {
+        font-size: .95rem;
+        letter-spacing: .04em;
+        overflow: hidden;
+        text-overflow: ellipsis
+    }
+
+    .ib {
+        padding: .4rem .3rem;
+        font-size: .78rem;
+        max-width: 68px
+    }
+
+    .bar>:last-child {
+        gap: 0 !important
+    }
+
+    .top.glass .bar {
+        margin: 6px 4px
+    }
+}
+
+.gal {
+    grid-template-columns: minmax(0, 1fr)
+}
+
+@media(min-width:768px) {
+    .gal {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+    }
+}
+
+.gal>div,
+.wrap {
+    min-width: 0
+}
+
+.gal>div:last-child {
+    overflow-wrap: anywhere
+}
+
+.thumbs {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch
+}
+
+.opt {
+    flex: none;
+    height: auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding: .4rem .8rem;
+    line-height: 1.2;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top
+}
+
+.opt .sw-c {
+    flex: none;
+    min-width: 16px;
+    min-height: 16px
+}
+
+.attrs td {
+    overflow-wrap: anywhere
+}
+
+.cdots {
+    flex-wrap: nowrap;
+    overflow: hidden
+}
+
+.cl>div {
+    min-width: 0;
+    overflow-wrap: anywhere
+}
+
+/* ===== v7: modo navideño ===== */
+[data-theme=christmas] {
+    --xr: #c8102e;
+    --xg: #146b3a;
+    --xy: #e6b422
+}
+
+#xsnow,
+#xdeco {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40
+}
+
+#xsnow {
+    width: 100%;
+    height: 100%
+}
+
+#xdeco {
+    z-index: 1;
+    overflow: hidden
+}
+
+.xs {
+    position: absolute;
+    opacity: .38;
+    transform: translate3d(0, 0, 0)
+}
+
+.xs.a {
+    animation: xsw 7s ease-in-out infinite alternate;
+    will-change: transform
+}
+
+.xs.b {
+    animation: xsw 9s ease-in-out -3s infinite alternate;
+    will-change: transform
+}
+
+.xs.c {
+    animation: xtw 3.500s ease-in-out infinite alternate
+}
+
+.xs.d {
+    animation: xsw 11s ease-in-out -5s infinite alternate;
+    will-change: transform
+}
+
+.xs.e {
+    animation: xtw 5s ease-in-out -2s infinite alternate
+}
+
+.xsl {
+    position: absolute;
+    top: 16%;
+    left: -120px;
+    width: 96px;
+    height: 58px;
+    opacity: .4;
+    animation: xfly 48s linear infinite;
+    will-change: transform
+}
+
+@keyframes xsw {
+    to {
+        transform: translate3d(0, -14px, 0) rotate(5deg)
+    }
+}
+
+@keyframes xtw {
+    to {
+        opacity: .15;
+        transform: scale(.92)
+    }
+}
+
+@keyframes xfly {
+    to {
+        transform: translate3d(calc(100vw + 240px), -40px, 0)
+    }
+}
+
+@media(max-width:767.98px) {
+    .xd {
+        display: none
+    }
+
+    .xs {
+        opacity: .26
+    }
+}
+
+.xhat {
+    display: none
+}
+
+[data-theme=christmas] .xh {
+    position: relative;
+    display: inline-block
+}
+
+[data-theme=christmas] .xhat {
+    display: block;
+    position: absolute;
+    right: -.2em;
+    top: -.34em;
+    width: .6em;
+    height: auto;
+    transform: rotate(14deg);
+    pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .3))
+}
+
+[data-theme=christmas] .hero {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(135deg, #7a0f1f, #146b3a)
+}
+
+[data-theme=christmas] .hero .wrap {
+    position: relative;
+    z-index: 1
+}
+
+[data-theme=christmas] .hero .btn-k {
+    background: var(--xy);
+    border-color: var(--xy);
+    color: #3a1a00
+}
+
+[data-theme=christmas] .hero::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 70%);
+    height: 120px;
+    opacity: .85;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 120'%3E%3Cpath d='M0 120V96q40-16 80 0t80 0 80 0 80 0v24z' fill='%23fff'/%3E%3Cg%3E%3Ccircle cx='60' cy='84' r='22' fill='%23fff' stroke='%23b8c7d6' stroke-width='2'/%3E%3Ccircle cx='60' cy='48' r='15' fill='%23fff' stroke='%23b8c7d6' stroke-width='2'/%3E%3Cpath d='M60 48l13 3-13 3z' fill='%23f28c28'/%3E%3Ccircle cx='55' cy='44' r='2' fill='%23222'/%3E%3Ccircle cx='65' cy='44' r='2' fill='%23222'/%3E%3Crect x='44' y='60' width='32' height='6' rx='3' fill='%23d62828'/%3E%3Crect x='47' y='30' width='26' height='5' fill='%23222'/%3E%3Crect x='51' y='18' width='18' height='13' fill='%23222'/%3E%3C/g%3E%3Crect x='130' y='80' width='40' height='30' rx='3' fill='%23d62828'/%3E%3Crect x='146' y='80' width='8' height='30' fill='%23e6b422'/%3E%3Crect x='186' y='88' width='32' height='24' rx='3' fill='%23e6b422'/%3E%3Crect x='198' y='88' width='8' height='24' fill='%23146b3a'/%3E%3Cpath d='M262 112V70a12 12 0 0 0-24 0' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M262 112V70a12 12 0 0 0-24 0' fill='none' stroke='%23d62828' stroke-width='8' stroke-dasharray='7 7'/%3E%3C/svg%3E") right bottom/100% 100% no-repeat
+}
+
+/* guirnalda bajo el header */
+[data-theme=christmas] .top::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 16px;
+    margin-top: -1px;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(circle at 50% 8px, #d62828 0 4px, transparent 5px) 0 0/72px 16px, radial-gradient(circle at 50% 8px, #e6b422 0 4px, transparent 5px) 24px 0/72px 16px, radial-gradient(circle at 50% 8px, #2e9d5a 0 4px, transparent 5px) 48px 0/72px 16px, linear-gradient(#146b3a, #146b3a) 0 0/100% 2px no-repeat;
+    animation: xtwk 2s ease-in-out infinite alternate
+}
+
+@keyframes xtwk {
+    to {
+        opacity: .55
+    }
+}
+
+[data-theme=christmas] .top.sopen::after {
+    display: none
+}
+
+/* acentos (respetan claro/oscuro: solo cambian colores de acento) */
+[data-theme=christmas] .bar .badge-k,
+[data-theme=christmas] .tag {
+    background: var(--xr);
+    color: #fff
+}
+
+[data-theme=christmas] .chips .on,
+[data-theme=christmas] .opt.on {
+    background: var(--xg);
+    border-color: var(--xg);
+    color: #fff
+}
+
+[data-theme=christmas] .btn-k:not(.hero .btn-k) {
+    background: var(--xr);
+    border-color: var(--xr);
+    color: #fff
+}
+
+[data-theme=christmas] .btn-o:hover {
+    background: var(--xg);
+    border-color: var(--xg);
+    color: #fff
+}
+
+[data-theme=christmas] :focus-visible {
+    outline-color: var(--xy)
+}
+
+[data-theme=christmas] .pcard:hover {
+    border-color: var(--xg)
+}
+
+[data-theme=christmas] .foot {
+    position: relative;
+    border-top: 4px solid var(--xr)
+}
+
+[data-theme=christmas] .foot::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -14px;
+    height: 12px;
+    background: radial-gradient(circle at 50% 100%, #fff 0 9px, transparent 10px) 0 0/28px 12px repeat-x;
+    pointer-events: none
+}
+
+#xmasBtn {
+    color: inherit
+}
+
+#xmasBtn[aria-pressed=true] {
+    color: var(--xr, #c8102e)
+}
+
+@media(prefers-reduced-motion:reduce) {
+
+    .xsl,
+    .xs,
+    [data-theme=christmas] .top::after {
+        animation: none !important
+    }
+
+    .xsl {
+        display: none
+    }
+}

@@ -18,7 +18,7 @@ function renderChrome() {
 }
 function home() {
   const v = visible(), byDate = [...v].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)), best = [...v].sort((a, b) => (b.sold || 0) - (a.sold || 0));
-  $('#view').innerHTML = `<section class="hero"><div class="wrap"><h1>Temporada<br>Navideña</h1><p>Prendas esenciales, cortes limpios y precios claros. Pide por WhatsApp en minutos.</p><a class="btn-k" href="#/c/all">Ver catálogo</a></div></section>${chips('')}<div class="wrap pt-0">${shelf('Destacados', v.filter(p => p.featured))}${shelf('Nuevos', byDate)}${shelf('Más vendidos', best.filter(p => p.sold))}${v.length ? '' : '<p class="empty">Aún no hay productos. El administrador puede cargarlos desde el panel.</p>'}</div>`;
+  $('#view').innerHTML = `<section class="hero"><div class="wrap"><h1><span class="xh">Temporada<svg class="xhat" viewBox="0 0 100 76" aria-hidden="true"><path d="M12 58C16 28 36 10 64 12c0 18 14 32 26 46z" fill="#d62828"/><path d="M12 58C16 28 36 10 64 12c-18 8-34 22-40 46z" fill="#b01e1e" opacity=".5"/><rect x="6" y="54" width="90" height="16" rx="8" fill="#fff"/><circle cx="66" cy="12" r="10" fill="#fff"/></svg></span><br>Navideña</h1><p>Prendas esenciales, cortes limpios y precios claros. Pide por WhatsApp en minutos.</p><a class="btn-k" href="#/c/all">Ver catálogo</a></div></section>${chips('')}<div class="wrap pt-0">${shelf('Destacados', v.filter(p => p.featured))}${shelf('Nuevos', byDate)}${shelf('Más vendidos', best.filter(p => p.sold))}${v.length ? '' : '<p class="empty">Aún no hay productos. El administrador puede cargarlos desde el panel.</p>'}</div>`;
 }
 function catalog(id = 'all') {
   let a = visible().filter(p => id == 'all' || catsOf(p).includes(id));
@@ -41,7 +41,7 @@ function product(id) {
   $('#view').innerHTML = `<div class="wrap"><div class="gal"><div><div class="zwrap"><img class="main" id="mainImg" src="${esc(im[0]?.u || '')}" alt="">${favHeart(p.id)}${im.length > 1 ? '<button type="button" class="gnav gprev" aria-label="Imagen anterior" onclick="galShow(GAL.i-1,true)">‹</button><button type="button" class="gnav gnext" aria-label="Imagen siguiente" onclick="galShow(GAL.i+1,true)">›</button>' : ''}<div class="lens"></div><div class="zres"></div></div><div class="thumbs">${im.map((x, k) => `<img class="${k == 0 ? 'cur ' : ''}${c0 && x.c === c0 ? 'grp' : ''}" src="${esc(x.u)}" alt="" onclick="galShow(${k},true)">`).join('')}</div></div>
   <div><div id="gtag">${genderTag(p)}</div><h1 style="font-size:1.4rem;font-weight:600;margin-top:.4rem">${esc(p.name)}</h1><p><b style="font-size:1.3rem">${fmt(p.price)}</b>${p.oldPrice > p.price ? `<s class="old">${fmt(p.oldPrice)}</s>` : ''}</p>
   ${(p.sizes || []).length ? `<p class="mb-1 mt-3">Talla</p>${p.sizes.map(s => `<button class="opt" ${s.active === false || s.stock <= 0 ? 'disabled' : ''} onclick="pick('size','${esc(s.size)}',this)">${esc(s.size)}</button>`).join('')}` : ''}
-  ${(p.colors || []).length ? `<p class="mb-1 mt-3">Color</p>${p.colors.map(c => `<button class="opt" data-c="${esc(c.name)}" ${c.active === false || c.stock <= 0 ? 'disabled' : ''} onclick="pick('color','${esc(c.name)}',this)"><span class="sw-c" style="background:${c.hex2 ? `linear-gradient(90deg,${esc(c.hex)} 50%,${esc(c.hex2)} 50%)` : esc(c.hex)};width:16px;height:16px;margin-right:.4rem"></span>${esc(c.name)}</button>`).join('')}` : ''}
+  ${(p.colors || []).length ? `<p class="mb-1 mt-3">Color</p>${p.colors.map(c => `<button class="opt" data-c="${esc(c.name)}" ${c.active === false || c.stock <= 0 ? 'disabled' : ''} onclick="pick('color','${esc(c.name)}',this)"><span class="sw-c" style="background:${esc(swGrad(cHex(c)))};width:16px;height:16px;margin-right:.4rem"></span>${esc(c.name)}</button>`).join('')}` : ''}
   <button class="btn-k w-100 mt-3" onclick="addFromPage('${p.id}')">Agregar a la bolsa</button>
   <p class="mt-3" style="color:var(--g3)">${esc(p.description)}</p>
   <table class="attrs">${Object.entries(at).filter(([, v]) => v).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div></div></div>`; zoomInit(); galInit(); lbInit();
@@ -178,12 +178,12 @@ addEventListener('load', () => setTimeout(hdrTone, 300)); document.addEventListe
 /* Colores disponibles (activos y con stock) con su imagen y a quién van dirigidos */
 function cardColors(p) {
   const ci = p.colorImages || [];
-  return (p.colors || []).filter(c => c.active !== false && c.stock > 0).map(c => ({ n: c.name, hex: c.hex, hex2: c.hex2 || '', img: (ci.find(g => g.color === c.name)?.images || [])[0] || '', g: colorGender(p, c.name) }));
+  return (p.colors || []).filter(c => c.active !== false && c.stock > 0).map(c => ({ n: c.name, hx: cHex(c), img: (ci.find(g => g.color === c.name)?.images || [])[0] || '', g: colorGender(p, c.name) }));
 }
 const cardAttr = p => { const cs = cardColors(p); return cs.length < 2 ? '' : ` data-imgs="${esc(cs.map(x => x.img || cover(p)).join(' '))}" data-gs="${esc(cs.map(x => x.g).join(','))}"` };
 const cardDots = p => {
   const cs = cardColors(p); if (cs.length < 2) return '';
-  return `<div class="cdots">${cs.slice(0, 6).map((x, i) => `<span class="cd" data-k="${i}" title="${esc(x.n)}" style="background:${x.hex2 ? `linear-gradient(90deg,${esc(x.hex)} 50%,${esc(x.hex2)} 50%)` : esc(x.hex)}"></span>`).join('')}${cs.length > 6 ? `<span class="cmore">+${cs.length - 6}</span>` : ''}</div>`;
+  return `<div class="cdots">${cs.slice(0, 6).map((x, i) => `<span class="cd" data-k="${i}" title="${esc(x.n)}" style="background:${esc(swGrad(x.hx))}"></span>`).join('')}${cs.length > 6 ? `<span class="cmore">+${cs.length - 6}</span>` : ''}</div>`;
 };
 /* Muestra el color k en la card: cambia la foto, resalta el punto y ajusta la etiqueta Hombre/Mujer/Mixto de ese color */
 function cardShow(c, k) {
